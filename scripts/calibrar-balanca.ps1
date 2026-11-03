@@ -14,7 +14,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\balanca-comum.ps1"
-Add-Type -AssemblyName System.IO.Ports
+# No Windows PowerShell 5.1 o SerialPort ja vem no .NET (System.dll) e este
+# Add-Type falha; no PowerShell 7 ele e necessario. Por isso o erro e ignorado.
+try { Add-Type -AssemblyName System.IO.Ports -ErrorAction Stop } catch { }
 
 function Passo([int]$n, [string]$texto) {
   Write-Host ""
@@ -37,8 +39,8 @@ function Wait-Arduino($serial, [scriptblock]$filtro, [int]$timeoutSeg = 10) {
   return $null
 }
 
-# Media de N leituras de peso
-function Read-PesoMedio($serial, [int]$amostras = 10) {
+# N leituras de peso seguidas
+function Read-Pesos($serial, [int]$amostras = 10) {
   $serial.DiscardInBuffer()
   $valores = @()
   while ($valores.Count -lt $amostras) {
@@ -48,7 +50,12 @@ function Read-PesoMedio($serial, [int]$amostras = 10) {
     Write-Host ("`r  lendo... {0}/{1}  ({2} kg)   " -f $valores.Count, $amostras, (Format-Kg ([double]$leitura.peso))) -NoNewline
   }
   Write-Host ""
-  return ($valores | Measure-Object -Average).Average
+  return $valores
+}
+
+# Media de N leituras de peso
+function Read-PesoMedio($serial, [int]$amostras = 10) {
+  return ((Read-Pesos $serial $amostras) | Measure-Object -Average).Average
 }
 
 $config = Get-BalancaConfig -Reconfigurar:$Reconfigurar
@@ -86,6 +93,19 @@ try {
     $serial.WriteLine("t")
     if (-not (Wait-Arduino $serial { param($j) $j.status -eq "tare_ok" } 10)) { throw "O Arduino nao confirmou a tara." }
     Write-Host "  Balanca zerada." -ForegroundColor Green
+
+    # Com a balanca vazia a leitura tem que ficar parada. Se pular muito, e mau
+    # contato entre celula de carga e HX711: calibrar assim gravaria um fator errado.
+    Write-Host "  Conferindo se a leitura esta estavel (nao encoste na balanca)..."
+    $vazia = Read-Pesos $serial 12
+    $variacao = (($vazia | Measure-Object -Maximum).Maximum) - (($vazia | Measure-Object -Minimum).Minimum)
+    if ($variacao -gt 0.1) {
+      Write-Host ("  Leitura INSTAVEL: variou {0} kg com a balanca parada." -f (Format-Kg $variacao)) -ForegroundColor Red
+      Write-Host "  Confira: pinos do HX711 soldados, fios da celula (vermelho E+, preto E-, branco A-, verde A+),"
+      Write-Host "  jumpers firmes no D2 (DT), D3 (SCK), 5V e GND, e a celula presa sem encostar em nada."
+      throw "Calibracao cancelada por leitura instavel."
+    }
+    Write-Host ("  Leitura estavel (variou {0} kg)." -f (Format-Kg $variacao)) -ForegroundColor Green
 
     Passo 2 "Quanto pesa o seu objeto de referencia? (em kg, ex: 1 ou 0,5)"
     $massa = $null

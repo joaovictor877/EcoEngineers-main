@@ -24,7 +24,9 @@ if ([string]::IsNullOrWhiteSpace($ApiKey)) {
   throw "Informe -ApiKey ou defina HARDWARE_API_KEY com a mesma chave configurada no backend online."
 }
 
-Add-Type -AssemblyName System.IO.Ports
+# No Windows PowerShell 5.1 o SerialPort ja vem no .NET (System.dll) e este
+# Add-Type falha; no PowerShell 7 ele e necessario. Por isso o erro e ignorado.
+try { Add-Type -AssemblyName System.IO.Ports -ErrorAction Stop } catch { }
 
 $serial = [System.IO.Ports.SerialPort]::new($PortName, $BaudRate)
 $serial.NewLine = "`n"

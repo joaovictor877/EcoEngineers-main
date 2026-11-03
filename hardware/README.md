@@ -21,8 +21,8 @@ Ligacao:
 ```text
 HX711 VCC -> Arduino 5V
 HX711 GND -> Arduino GND
-HX711 DT  -> Arduino D3
-HX711 SCK -> Arduino D2
+HX711 DT  -> Arduino D2
+HX711 SCK -> Arduino D3
 
 Celula de carga -> HX711:  vermelho E+ | preto E- | branco A- | verde A+
 ```
@@ -75,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar-balanca.ps1 -InstalarIn
 |---|---|---|
 | "Arduino nao encontrado" | cabo so de carga / driver CH340 | troque o cabo; em clones instale o driver CH340 |
 | "Nao consegui abrir COMx" | outro programa usando a porta | feche o Arduino IDE (Serial Monitor) e o iniciar-balanca |
-| `hx711_not_ready` | fio DT/SCK trocado ou solto | confira D3 (DT) e D2 (SCK) e o 5V/GND |
+| `hx711_not_ready` | fio DT/SCK trocado ou solto | confira D2 (DT) e D3 (SCK) e o 5V/GND |
 | Peso negativo | fios A+/A- invertidos | inverta branco e verde no HX711, ou rode a calibracao de novo |
 | Peso "anda" sozinho | celula solta ou mesa balancando | aperte os parafusos da celula, apoie em superficie firme |
 | Erro de calibracao alto | objeto fora do centro | centralize o objeto e repita |

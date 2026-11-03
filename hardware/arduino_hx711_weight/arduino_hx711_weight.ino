@@ -4,8 +4,8 @@
   Ligacao recomendada:
   HX711 VCC  -> Arduino 5V
   HX711 GND  -> Arduino GND
-  HX711 DT   -> Arduino D3
-  HX711 SCK  -> Arduino D2
+  HX711 DT   -> Arduino D2
+  HX711 SCK  -> Arduino D3
 
   Instale a biblioteca "HX711" (Bogdan Necula) no Arduino IDE:
   Sketch > Include Library > Manage Libraries > procure por HX711.
@@ -31,8 +31,8 @@
 #include "HX711.h"
 #include <EEPROM.h>
 
-const byte HX711_DOUT_PIN = 3;
-const byte HX711_SCK_PIN = 2;
+const byte HX711_DOUT_PIN = 2;
+const byte HX711_SCK_PIN = 3;
 
 // Fator padrao, usado so enquanto nao houver calibracao salva na EEPROM.
 const float DEFAULT_CALIBRATION_FACTOR = -7050.0;
@@ -61,7 +61,7 @@ void setup() {
   delay(800);
   // Sem calibracao salva, zera ao ligar (balanca deve estar vazia).
   // Com calibracao salva, usa a tara gravada junto dela.
-  if (!calibrationSaved && scale.is_ready()) {
+  if (!calibrationSaved && scale.wait_ready_timeout(1000)) {
     scale.tare(20);
   }
 
@@ -78,7 +78,9 @@ void loop() {
   if (millis() - lastReadMs < READ_INTERVAL_MS) return;
   lastReadMs = millis();
 
-  if (!scale.is_ready()) {
+  // O HX711 entrega ~10 leituras por segundo: espera a proxima em vez de
+  // desistir no instante em que ela ainda nao esta pronta.
+  if (!scale.wait_ready_timeout(1000)) {
     Serial.println("{\"error\":\"hx711_not_ready\"}");
     return;
   }
@@ -150,7 +152,7 @@ void handleSerialCommands() {
       Serial.println("{\"error\":\"informe o peso conhecido em kg, ex: k1.000\"}");
       return;
     }
-    if (!scale.is_ready()) {
+    if (!scale.wait_ready_timeout(1000)) {
       Serial.println("{\"error\":\"hx711_not_ready\"}");
       return;
     }
