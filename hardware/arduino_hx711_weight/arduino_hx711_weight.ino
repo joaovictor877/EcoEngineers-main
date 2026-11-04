@@ -21,7 +21,7 @@
   Comandos pela serial (57600 baud, uma linha por comando):
     t          tara (balanca vazia)
     k<kg>      calibra com um peso conhecido em kg (ex: k0.500, k1, k2.25)
-    c<fator>   define o fator manualmente (ex: c-7050)
+    c<fator>   define o fator manualmente (ex: c-108080)
     s          mostra fator, tara e se ha calibracao salva
     r          apaga a calibracao salva (volta ao fator padrao)
 
@@ -35,7 +35,9 @@ const byte HX711_DOUT_PIN = 2;
 const byte HX711_SCK_PIN = 3;
 
 // Fator padrao, usado so enquanto nao houver calibracao salva na EEPROM.
-const float DEFAULT_CALIBRATION_FACTOR = -7050.0;
+// Fator medido em 04/11/2026 com massa padrao de 1 kg na celula do projeto
+// (~108 mil contagens por kg). Usado so se a EEPROM nao tiver calibracao salva.
+const float DEFAULT_CALIBRATION_FACTOR = -108080.0;
 
 // Layout da EEPROM: marcador + fator + offset da tara
 const int EEPROM_ADDR_MAGIC = 0;

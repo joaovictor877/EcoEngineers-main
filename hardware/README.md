@@ -83,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File scripts\iniciar-balanca.ps1 -InstalarIn
 
 ### Comandos manuais (Serial Monitor, 57600 baud)
 
-`t` zera · `k1.000` calibra com 1 kg · `c-7050` define o fator na mao · `s` mostra fator e tara · `r` apaga a calibracao.
+`t` zera · `k1.000` calibra com 1 kg · `c-108080` define o fator na mao (valor medido para a celula do projeto) · `s` mostra fator e tara · `r` apaga a calibracao.
 
 A ponte antiga continua funcionando se quiser passar a porta e a chave na mao:
 
