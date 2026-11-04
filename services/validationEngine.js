@@ -13,14 +13,27 @@ const CALIBRACAO_OBRIGATORIA = String(process.env.CALIBRACAO_OBRIGATORIA || '').
 // Confiança mínima para a divergência por imagem reprovar a caixa.
 const IMAGEM_CONFIANCA_MIN = Number(process.env.IMAGEM_CONFIANCA_MIN || 60);
 
-// Busca a etiqueta (pelo código do QR) e o produto esperado vinculado a ela.
+// O QR traz "código | SKU | Destino: ... | Lote ... | Caixa 1/5"; só o código
+// identifica a caixa. Etiquetas antigas (só o código) continuam funcionando.
+function extrairCodigo(qr) {
+  if (!qr) return null;
+  const codigo = String(qr).split('|')[0].trim();
+  return codigo || null;
+}
+
+// Busca a etiqueta (pelo código do QR), o produto esperado e, se a caixa
+// pertence a um lote, o lote e o cliente de destino.
 async function buscarEtiquetaEProduto(dbQuery, codigoQr) {
   if (!codigoQr) return { etiqueta: null, produto: null };
   const r = await dbQuery(
-    `SELECT e.id AS etiqueta_id, e.codigo_qr, e.pedido_referencia,
+    `SELECT e.id AS etiqueta_id, e.codigo_qr, e.pedido_referencia, e.lote_id, e.volume,
+            l.codigo AS lote_codigo, l.quantidade_caixas AS volumes_total,
+            c.id AS cliente_id, c.nome AS cliente_nome,
             p.id AS produto_id, p.sku, p.nome, p.categoria, p.peso_esperado_kg, p.tolerancia_kg
      FROM etiquetas e
      LEFT JOIN produtos p ON e.produto_id = p.id
+     LEFT JOIN lotes l ON e.lote_id = l.id
+     LEFT JOIN clientes c ON l.cliente_id = c.id
      WHERE e.codigo_qr = $1
      LIMIT 1`,
     [codigoQr]
@@ -28,7 +41,12 @@ async function buscarEtiquetaEProduto(dbQuery, codigoQr) {
   const row = r.rows[0];
   if (!row) return { etiqueta: null, produto: null };
   return {
-    etiqueta: { id: row.etiqueta_id, codigo_qr: row.codigo_qr, pedido_referencia: row.pedido_referencia },
+    etiqueta: {
+      id: row.etiqueta_id, codigo_qr: row.codigo_qr, pedido_referencia: row.pedido_referencia,
+      lote_id: row.lote_id || null, lote_codigo: row.lote_codigo || null,
+      volume: row.volume || null, volumes_total: row.volumes_total || null,
+      cliente_id: row.cliente_id || null, cliente_nome: row.cliente_nome || null,
+    },
     produto: row.produto_id === null ? null : {
       id: row.produto_id, sku: row.sku, nome: row.nome, categoria: row.categoria,
       peso_esperado_kg: row.peso_esperado_kg !== null ? Number(row.peso_esperado_kg) : null,
@@ -130,10 +148,13 @@ async function inserirValidacao(dbQuery, dbClient, v) {
 
 const SELECT_VALIDACAO = `
   SELECT v.*, p.nome AS produto_nome, p.sku AS produto_sku, e.codigo_qr, e.pedido_referencia,
+         e.volume, l.codigo AS lote_codigo, l.quantidade_caixas AS volumes_total, c.nome AS cliente_nome,
          pv.nome AS posto_nome, pv.linha AS posto_linha, pv.codigo AS posto_codigo
   FROM validacoes v
   LEFT JOIN produtos p ON v.produto_esperado_id = p.id
   LEFT JOIN etiquetas e ON v.etiqueta_id = e.id
+  LEFT JOIN lotes l ON e.lote_id = l.id
+  LEFT JOIN clientes c ON l.cliente_id = c.id
   LEFT JOIN postos_validacao pv ON v.posto_id = pv.id`;
 
 async function buscarValidacao(dbQuery, id) {
@@ -162,7 +183,7 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
     !input.codigoQr && file ? decodeQrFromImage(file.path) : Promise.resolve(null),
     file ? analisarMaterial(file) : Promise.resolve(null),
   ]);
-  const codigoQr = input.codigoQr || qrDaImagem;
+  const codigoQr = extrairCodigo(input.codigoQr) || extrairCodigo(qrDaImagem);
   const analiseIaId = aiResult ? await salvarAnaliseIA(dbQuery, dbClient, { ...aiResult, imagem_url: imagemUrl }) : null;
   const { etiqueta, produto } = await buscarEtiquetaEProduto(dbQuery, codigoQr);
 
@@ -248,7 +269,10 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
         [etiqueta.id, validacao.id]
       );
       for (const row of abertas.rows) {
-        await dbQuery('UPDATE validacoes SET resolvido = 1, resolvido_em = NOW(), resolvido_por = $1 WHERE id = $2', [input.usuarioId || null, row.id]);
+        await dbQuery(
+          "UPDATE validacoes SET resolvido = 1, resolvido_em = NOW(), resolvido_por = $1, tipo_resolucao = 'corrigida' WHERE id = $2",
+          [input.usuarioId || null, row.id]
+        );
         const atualizada = await buscarValidacao(dbQuery, row.id);
         if (atualizada) io.emit('validacao_resolvida', atualizada);
       }
@@ -263,6 +287,10 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
     produto_sku: produto ? produto.sku : null,
     codigo_qr: etiqueta ? etiqueta.codigo_qr : null,
     pedido_referencia: etiqueta ? etiqueta.pedido_referencia : null,
+    cliente_nome: etiqueta ? etiqueta.cliente_nome : null,
+    lote_codigo: etiqueta ? etiqueta.lote_codigo : null,
+    volume: etiqueta ? etiqueta.volume : null,
+    volumes_total: etiqueta ? etiqueta.volumes_total : null,
     posto_nome: posto ? posto.nome : null,
     posto_linha: posto ? posto.linha : null,
     posto_codigo: posto ? posto.codigo : null,
@@ -274,7 +302,15 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
 
   io.emit('validacao_concluida', payload);
   notificarValidacao(payload);
+
+  // Caixa de um lote: confere se o lote passou do limite de incidentes ou
+  // ficou pronto para expedição (não atrasa a resposta do posto).
+  if (etiqueta && etiqueta.lote_id) {
+    require('./processAlerts')
+      .verificarLoteAposValidacao(dbQuery, io, etiqueta.lote_id, validacao.id)
+      .catch((e) => console.warn('[Validacao] Falha ao verificar o lote:', e.message));
+  }
   return payload;
 }
 
-module.exports = { executarValidacao, buscarValidacao, SELECT_VALIDACAO };
+module.exports = { executarValidacao, buscarValidacao, extrairCodigo, SELECT_VALIDACAO };

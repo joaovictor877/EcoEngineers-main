@@ -25,6 +25,11 @@ interface Validacao {
   origem?: "web" | "mqtt";
   origem_peso?: "balanca" | "manual";
   imagem_confere?: number | null;
+  tipo_resolucao?: "corrigida" | "descartada" | null;
+  cliente_nome?: string | null;
+  lote_codigo?: string | null;
+  volume?: number | null;
+  volumes_total?: number | null;
 }
 
 interface Residuo {
@@ -125,14 +130,19 @@ export function TrackingMaterial() {
     }
   }
 
-  async function resolverValidacao(id: number) {
+  // corrigida  -> a caixa volta para o posto e só é liberada se aprovar de novo
+  // descartada -> a caixa não tem conserto e conta como perda do lote/cliente
+  async function resolverValidacao(id: number, tipo: "corrigida" | "descartada" = "corrigida") {
+    if (tipo === "descartada" && !window.confirm("Descartar esta caixa? Ela vai contar como perda do lote e do cliente.")) return;
     setResolvendoId(id);
     try {
-      const { data } = await api.put<Validacao>(`/api/validacoes/${id}/resolver`);
+      const { data } = await api.put<Validacao>(`/api/validacoes/${id}/resolver`, { tipo });
       setValidacoes((prev) => prev.map((v) => (v.id === id ? { ...v, ...data } : v)));
-      toast.success("Problema marcado como resolvido. A caixa só é liberada após nova validação aprovada.");
+      toast.success(tipo === "descartada"
+        ? "Caixa descartada e contabilizada como perda."
+        : "Marcada como corrigida. A caixa só é liberada após nova validação aprovada.");
     } catch {
-      toast.error("Falha ao marcar como resolvido");
+      toast.error("Falha ao tratar a reprovação");
     } finally {
       setResolvendoId(null);
     }
@@ -197,17 +207,33 @@ export function TrackingMaterial() {
                     {v.produto_nome || "Item não identificado"}
                     {v.produto_sku && <span className="font-normal text-red-700/80"> · {v.produto_sku}</span>}
                   </p>
+                  {v.cliente_nome && (
+                    <p className="text-xs font-medium text-red-700">
+                      Destino {v.cliente_nome} · lote {v.lote_codigo} · caixa {v.volume}/{v.volumes_total}
+                    </p>
+                  )}
                   <p className="text-xs text-red-700 mt-0.5">{v.motivo_divergencia || "Verifique este item."}</p>
                   <p className="text-xs text-red-600/70 mt-0.5">{new Date(v.criado_em).toLocaleString("pt-BR")}</p>
                 </div>
-                <button
-                  onClick={() => resolverValidacao(v.id)}
-                  disabled={resolvendoId === v.id}
-                  className="self-start md:self-center bg-white hover:bg-red-50 border border-red-300 text-red-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-60 flex-shrink-0"
-                >
-                  {resolvendoId === v.id ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" />}
-                  Marcar como resolvido
-                </button>
+                <div className="flex gap-2 self-start md:self-center flex-shrink-0">
+                  <button
+                    onClick={() => resolverValidacao(v.id, "corrigida")}
+                    disabled={resolvendoId === v.id}
+                    title="A caixa foi arrumada e volta para o posto para ser validada de novo"
+                    className="bg-white hover:bg-red-50 border border-red-300 text-red-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-60"
+                  >
+                    {resolvendoId === v.id ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCheck className="w-4 h-4" />}
+                    Corrigida
+                  </button>
+                  <button
+                    onClick={() => resolverValidacao(v.id, "descartada")}
+                    disabled={resolvendoId === v.id}
+                    title="A caixa não tem conserto: conta como perda do lote"
+                    className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-60"
+                  >
+                    <Trash2 className="w-4 h-4" /> Descartar
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -312,6 +338,9 @@ export function TrackingMaterial() {
                         <td className="px-6 py-4">
                           <p className="text-sm font-semibold text-[#424242]">{v.produto_nome || "—"}</p>
                           {v.produto_sku && <p className="text-xs text-[#717182]">{v.produto_sku}</p>}
+                          {v.cliente_nome && (
+                            <p className="text-xs text-[#2E7D32] font-medium">{v.cliente_nome} · {v.lote_codigo} · cx {v.volume}/{v.volumes_total}</p>
+                          )}
                         </td>
                         <td className="px-6 py-4"><span className="font-mono text-xs text-[#717182] break-all">{v.qrcode_lido || "—"}</span></td>
                         <td className="px-6 py-4"><span className="text-sm font-medium text-[#424242]">{v.peso_medido?.toFixed(3) ?? "—"}</span></td>
@@ -321,7 +350,9 @@ export function TrackingMaterial() {
                           </span>
                           {v.resultado === "reprovado" && (
                             v.resolvido ? (
-                              <span className="block mt-1 text-xs text-green-600">✓ resolvido</span>
+                              <span className={`block mt-1 text-xs ${v.tipo_resolucao === "descartada" ? "text-gray-600" : "text-green-600"}`}>
+                                {v.tipo_resolucao === "descartada" ? "✕ descartada (perda)" : "✓ corrigida"}
+                              </span>
                             ) : (
                               <button
                                 onClick={() => resolverValidacao(v.id)}

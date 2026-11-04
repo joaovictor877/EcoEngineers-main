@@ -7,7 +7,7 @@ const path    = require('path');
 const multer  = require('multer');
 const { capturarFrameCamera } = require('../services/aiService');
 const { getUploadsDir } = require('../services/uploadDir');
-const { executarValidacao, buscarValidacao, SELECT_VALIDACAO } = require('../services/validationEngine');
+const { executarValidacao, buscarValidacao, extrairCodigo, SELECT_VALIDACAO } = require('../services/validationEngine');
 
 const uploadsDir = getUploadsDir();
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
@@ -75,16 +75,18 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
     }
   });
 
-  // PUT /api/validacoes/:id/resolver — gestor/operador confirma que tratou
-  // uma reprovação (ex: corrigiu a etiqueta). A caixa continua retida até
-  // ser revalidada e aprovada no posto.
+  // PUT /api/validacoes/:id/resolver — gestor/operador trata uma reprovação.
+  // Body: { tipo: 'corrigida' | 'descartada' }
+  //   corrigida  -> a caixa foi arrumada; continua retida até ser revalidada
+  //   descartada -> a caixa não tem conserto: conta como PERDA no lote/cliente
   router.put('/:id/resolver', authMiddleware, async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'ID inválido' });
+    const tipo = req.body && req.body.tipo === 'descartada' ? 'descartada' : 'corrigida';
     try {
       await dbQuery(
-        'UPDATE validacoes SET resolvido = 1, resolvido_em = NOW(), resolvido_por = $1 WHERE id = $2',
-        [req.user.id, id]
+        'UPDATE validacoes SET resolvido = 1, resolvido_em = NOW(), resolvido_por = $1, tipo_resolucao = $2 WHERE id = $3',
+        [req.user.id, tipo, id]
       );
       const v = await buscarValidacao(dbQuery, id);
       if (!v) return res.status(404).json({ error: 'Validação não encontrada' });
@@ -136,7 +138,7 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
     try {
       const r = await dbQuery(
         `${SELECT_VALIDACAO} WHERE v.qrcode_lido = $1 ORDER BY v.criado_em DESC, v.id DESC LIMIT 1`,
-        [req.params.codigo]
+        [extrairCodigo(req.params.codigo)]
       );
       const ultima = r.rows[0];
       if (!ultima) return res.json({ caixa: req.params.codigo, situacao: 'nao_validada', ultima_validacao: null });
@@ -268,11 +270,14 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
     try {
       const r = await dbQuery(
         `SELECT v.*, p.nome AS produto_nome, p.sku AS produto_sku,
-                e.codigo_qr, e.pedido_referencia, u.name AS usuario_nome,
+                e.codigo_qr, e.pedido_referencia, e.volume, u.name AS usuario_nome,
+                l.codigo AS lote_codigo, l.quantidade_caixas AS volumes_total, c.nome AS cliente_nome,
                 pv.nome AS posto_nome, pv.linha AS posto_linha, pv.codigo AS posto_codigo
          FROM validacoes v
          LEFT JOIN produtos p ON v.produto_esperado_id = p.id
          LEFT JOIN etiquetas e ON v.etiqueta_id = e.id
+         LEFT JOIN lotes l ON e.lote_id = l.id
+         LEFT JOIN clientes c ON l.cliente_id = c.id
          LEFT JOIN users u ON v.usuario_id = u.id
          LEFT JOIN postos_validacao pv ON v.posto_id = pv.id
          ORDER BY v.criado_em DESC

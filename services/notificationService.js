@@ -65,6 +65,8 @@ function publicarMqtt(v) {
     id: v.id,
     caixa: v.qrcode_lido,
     produto: v.produto_nome,
+    cliente: v.cliente_nome || null,
+    lote: v.lote_codigo || null,
     resultado: v.resultado,
     motivo: v.motivo_divergencia,
     peso: v.peso_medido !== null ? Number(v.peso_medido) : null,
@@ -78,22 +80,17 @@ function publicarMqtt(v) {
   }
 }
 
-async function enviarPush(v) {
-  if (!pushReady || !dbQueryRef || v.resultado !== 'reprovado') return;
+// Envia uma notificação push para todos os aparelhos inscritos.
+async function enviarPushTexto({ title, body, tag, url }) {
+  if (!pushReady || !dbQueryRef) return;
   let subs = [];
   try {
-    // Só existe inscrição de quem ativou os alertas em Configurações.
+    // Só existe inscrição de quem ativou os alertas no app.
     const r = await dbQueryRef('SELECT * FROM push_subscriptions');
     subs = r.rows;
   } catch (_) { return; }
 
-  const payload = JSON.stringify({
-    title: `Caixa ${v.qrcode_lido || '#' + v.id} reprovada`,
-    body: v.motivo_divergencia || 'Divergência entre item, peso e QR Code.',
-    tag: `validacao-${v.id}`,
-    url: '/tracking',
-  });
-
+  const payload = JSON.stringify({ title, body, tag, url: url || '/tracking' });
   await Promise.all(subs.map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload);
@@ -106,9 +103,20 @@ async function enviarPush(v) {
   }));
 }
 
+async function enviarPush(v) {
+  if (v.resultado !== 'reprovado') return;
+  const destino = v.cliente_nome ? ` — ${v.cliente_nome}${v.lote_codigo ? `, lote ${v.lote_codigo}` : ''}` : '';
+  await enviarPushTexto({
+    title: `Caixa ${v.qrcode_lido || '#' + v.id} reprovada${destino}`,
+    body: v.motivo_divergencia || 'Divergência entre item, peso e QR Code.',
+    tag: `validacao-${v.id}`,
+    url: '/tracking',
+  });
+}
+
 function notificarValidacao(v) {
   try { publicarMqtt(v); } catch (e) { console.warn('[MQTT] Falha ao publicar resultado:', e.message); }
   enviarPush(v).catch((e) => console.warn('[Push] Falha ao enviar:', e.message));
 }
 
-module.exports = { setMqttClient, initPush, notificarValidacao, vapidPublicKey: null };
+module.exports = { setMqttClient, initPush, notificarValidacao, enviarPushTexto, vapidPublicKey: null };

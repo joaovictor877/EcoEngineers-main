@@ -9,6 +9,7 @@ import { CameraManagement } from "./pages/camera-management";
 import { ProcessAnalysis } from "./pages/process-analysis";
 import { Reports } from "./pages/reports";
 import { Settings } from "./pages/settings";
+import { Clients } from "./pages/clients";
 import { Layout } from "./components/layout";
 import { canAccess, useCurrentUser } from "./lib/useCurrentUser";
 
@@ -57,6 +58,10 @@ export const router = createBrowserRouter([
       {
         path: "tracking",
         Component: () => <RequireRole path="/tracking"><TrackingMaterial /></RequireRole>,
+      },
+      {
+        path: "clientes",
+        Component: () => <RequireRole path="/clientes"><Clients /></RequireRole>,
       },
       {
         path: "products",

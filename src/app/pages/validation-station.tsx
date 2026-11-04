@@ -38,6 +38,10 @@ interface Validacao {
   criterios?: { qr: Criterio; peso: Criterio; imagem: Criterio };
   verificacao_imagem?: { confere: boolean; confianca: number; observacao: string } | null;
   avisos?: string[];
+  cliente_nome?: string | null;
+  lote_codigo?: string | null;
+  volume?: number | null;
+  volumes_total?: number | null;
 }
 
 interface Calibracao {
@@ -486,6 +490,11 @@ export function ValidationStation() {
                   {resultado.motivo_divergencia && (
                     <p className="text-sm text-[#717182] mt-0.5">{resultado.motivo_divergencia}</p>
                   )}
+                  {resultado.cliente_nome && (
+                    <p className="text-sm font-semibold text-[#424242] mt-1">
+                      Destino {resultado.cliente_nome} · Lote {resultado.lote_codigo} · Caixa {resultado.volume} de {resultado.volumes_total}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -576,7 +585,10 @@ export function ValidationStation() {
                     <tr><td colSpan={5} className="text-center py-8 text-[#717182]">Nenhuma validação registrada ainda.</td></tr>
                   ) : historico.map((v) => (
                     <tr key={v.id}>
-                      <td className="px-4 py-2 text-[#424242]">{v.produto_nome || "—"}</td>
+                      <td className="px-4 py-2 text-[#424242]">
+                        {v.produto_nome || "—"}
+                        {v.cliente_nome && <span className="block text-xs text-[#717182]">{v.cliente_nome} · cx {v.volume}/{v.volumes_total}</span>}
+                      </td>
                       <td className="px-4 py-2 text-[#424242]">{kg(v.peso_medido)} kg</td>
                       <td className="px-4 py-2">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${v.resultado === "aprovado" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>

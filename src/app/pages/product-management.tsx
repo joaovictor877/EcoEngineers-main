@@ -3,6 +3,8 @@ import {
   Plus, Edit, Trash2, RefreshCw, Tags, QrCode, X, Printer, Package, Search, Radio,
 } from "lucide-react";
 import { PostosPanel } from "../components/postos-panel";
+import { imprimirEtiquetas, type EtiquetaImpressao } from "../lib/labels";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import api from "../lib/api";
 
@@ -13,7 +15,13 @@ interface Produto {
   categoria: string | null;
   peso_esperado_kg: number;
   tolerancia_kg: number;
+  valor_unitario: number | string | null;
   ativo: number | boolean;
+}
+
+interface Cliente {
+  id: number;
+  nome: string;
 }
 
 interface Etiqueta {
@@ -25,6 +33,10 @@ interface Etiqueta {
   produto_peso_esperado_kg: number | null;
   produto_tolerancia_kg: number | null;
   criado_em: string;
+  cliente_nome: string | null;
+  lote_codigo: string | null;
+  volume: number | null;
+  volumes_total: number | null;
 }
 
 interface Material {
@@ -35,17 +47,6 @@ interface Material {
   valor_unitario_kg: number;
   custo_reaproveitamento_kg: number;
   created_at: string;
-}
-
-interface LabelPrintItem {
-  produto_nome: string | null;
-  produto_sku: string | null;
-  peso_esperado_kg: number | null;
-  tolerancia_kg: number | null;
-  pedido_referencia: string | null;
-  codigo_qr: string;
-  qr_image: string;
-  emitida_em: string;
 }
 
 const MATERIAL_CATEGORIES = [
@@ -78,11 +79,11 @@ export function ProductManagement() {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Produto | null>(null);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ sku: "", nome: "", categoria: "", peso_esperado_kg: "", tolerancia_kg: "0.05" });
+  const [form, setForm] = useState({ sku: "", nome: "", categoria: "", peso_esperado_kg: "", tolerancia_kg: "0.05", valor_unitario: "" });
 
-  const [etiquetaProdutoId, setEtiquetaProdutoId] = useState("");
-  const [pedidoReferencia, setPedidoReferencia] = useState("");
-  const [quantidadeEtiquetas, setQuantidadeEtiquetas] = useState("1");
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const LOTE_VAZIO = { cliente_id: "", produto_id: "", quantidade_caixas: "1", safra: "", data_producao: "", pedido_referencia: "", local_entrega: "" };
+  const [loteForm, setLoteForm] = useState(LOTE_VAZIO);
   const [gerandoEtiqueta, setGerandoEtiqueta] = useState(false);
   const [reimprimindoId, setReimprimindoId] = useState<number | null>(null);
 
@@ -107,7 +108,7 @@ export function ProductManagement() {
       setProdutos(p.data);
       setEtiquetas(e.data);
       setMaterials(m.data);
-      if (p.data[0] && !etiquetaProdutoId) setEtiquetaProdutoId(String(p.data[0].id));
+      api.get<Cliente[]>("/api/clientes").then((c) => setClientes(c.data)).catch(() => setClientes([]));
     } catch {
       toast.error("Falha ao carregar produtos, materiais e etiquetas");
     } finally {
@@ -121,7 +122,7 @@ export function ProductManagement() {
   // ── Produtos ────────────────────────────────────────────────
   const openAdd = () => {
     setEditing(null);
-    setForm({ sku: "", nome: "", categoria: "", peso_esperado_kg: "", tolerancia_kg: "0.05" });
+    setForm({ sku: "", nome: "", categoria: "", peso_esperado_kg: "", tolerancia_kg: "0.05", valor_unitario: "" });
     setShowModal(true);
   };
 
@@ -130,6 +131,7 @@ export function ProductManagement() {
     setForm({
       sku: p.sku, nome: p.nome, categoria: p.categoria || "",
       peso_esperado_kg: String(p.peso_esperado_kg), tolerancia_kg: String(p.tolerancia_kg),
+      valor_unitario: p.valor_unitario !== null && p.valor_unitario !== undefined ? String(p.valor_unitario) : "",
     });
     setShowModal(true);
   };
@@ -147,6 +149,7 @@ export function ProductManagement() {
       categoria: form.categoria.trim() || null,
       peso_esperado_kg: Number(form.peso_esperado_kg.replace(",", ".")),
       tolerancia_kg: Number(form.tolerancia_kg.replace(",", ".")),
+      valor_unitario: form.valor_unitario.trim() ? Number(form.valor_unitario.replace(",", ".")) : null,
     };
     try {
       if (editing) {
@@ -167,7 +170,7 @@ export function ProductManagement() {
   };
 
   const handleDelete = async (id: number, nome: string) => {
-    if (!window.confirm(`Remover o produto "${nome}"? Etiquetas vinculadas também serão removidas.`)) return;
+    if (!window.confirm(`Remover o produto "${nome}"? Etiquetas avulsas vinculadas também serão removidas.`)) return;
     try {
       await api.delete(`/api/produtos/${id}`);
       setProdutos((prev) => prev.filter((p) => p.id !== id));
@@ -238,80 +241,28 @@ export function ProductManagement() {
     }
   };
 
-  // ── Etiquetas ───────────────────────────────────────────────
-  // Monta e abre uma janela de impressão com N etiquetas em grade — mesmo
-  // padrão de reports.tsx (window.open + HTML/CSS próprios + window.print()).
-  const imprimirEtiquetas = (items: LabelPrintItem[]) => {
-    const win = window.open("", "_blank");
-    if (!win) { toast.error("Popup bloqueado. Permita popups e tente novamente."); return; }
-    const cards = items.map((it) => `
-      <div class="label">
-        <div class="label-header">EcoEngineers — Etiqueta de Expedição</div>
-        <div class="label-produto">${it.produto_nome || "Produto não identificado"}</div>
-        <div class="label-sku">${it.produto_sku || "—"}</div>
-        <div class="label-row">
-          <span>Peso esperado: <strong>${it.peso_esperado_kg !== null ? `${Number(it.peso_esperado_kg).toFixed(3)} kg ± ${Number(it.tolerancia_kg ?? 0).toFixed(3)} kg` : "—"}</strong></span>
-        </div>
-        <div class="label-row">Pedido: <strong>${it.pedido_referencia || "—"}</strong></div>
-        <img class="label-qr" src="${it.qr_image}" alt="QR Code" />
-        <div class="label-codigo">${it.codigo_qr}</div>
-        <div class="label-data">Emitida em ${new Date(it.emitida_em).toLocaleString("pt-BR")}</div>
-      </div>`).join("");
-    win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>Etiquetas EcoEngineers</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; color: #333; margin: 16px; }
-  .grid { display: flex; flex-wrap: wrap; gap: 12px; }
-  .label {
-    width: 320px; border: 1px dashed #999; border-radius: 8px; padding: 14px;
-    text-align: center; page-break-inside: avoid;
-  }
-  .label-header { font-size: 10px; color: #2E7D32; font-weight: bold; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
-  .label-produto { font-size: 16px; font-weight: bold; color: #222; }
-  .label-sku { font-size: 12px; color: #666; margin-bottom: 8px; }
-  .label-row { font-size: 12px; color: #444; margin-bottom: 4px; }
-  .label-qr { width: 140px; height: 140px; margin: 8px auto; display: block; }
-  .label-codigo { font-family: monospace; font-size: 10px; color: #666; word-break: break-all; }
-  .label-data { font-size: 10px; color: #999; margin-top: 6px; }
-  @media print { body { margin: 0; } .label { border-style: solid; } }
-</style></head><body>
-<div class="grid">${cards}</div>
-<script>window.onload=()=>{ window.print(); };</script>
-</body></html>`);
-    win.document.close();
-  };
-
-  const gerarEtiqueta = async () => {
-    if (!etiquetaProdutoId) { toast.error("Selecione um produto"); return; }
-    const quantidade = Math.max(1, Math.min(100, parseInt(quantidadeEtiquetas, 10) || 1));
-    const produto = produtos.find((p) => String(p.id) === etiquetaProdutoId);
+  // ── Etiquetas (por lote de cliente) ────────────────────────
+  // Cada envio para um cliente é um lote: N caixas de um produto, de uma
+  // safra. O lote gera uma etiqueta por caixa, já com o destino em destaque.
+  const gerarLote = async () => {
+    if (!loteForm.cliente_id) { toast.error("Escolha o cliente de destino"); return; }
+    if (!loteForm.produto_id) { toast.error("Escolha o produto"); return; }
+    const quantidade = parseInt(loteForm.quantidade_caixas, 10);
+    if (!(quantidade >= 1 && quantidade <= 500)) { toast.error("Quantidade de caixas: de 1 a 500"); return; }
     setGerandoEtiqueta(true);
     try {
-      const gerados: LabelPrintItem[] = [];
-      for (let i = 0; i < quantidade; i++) {
-        const { data } = await api.post("/api/etiquetas", {
-          produto_id: Number(etiquetaProdutoId),
-          pedido_referencia: pedidoReferencia.trim() || null,
-        });
-        gerados.push({
-          produto_nome: produto?.nome ?? null,
-          produto_sku: produto?.sku ?? null,
-          peso_esperado_kg: produto?.peso_esperado_kg ?? null,
-          tolerancia_kg: produto?.tolerancia_kg ?? null,
-          pedido_referencia: data.pedido_referencia,
-          codigo_qr: data.codigo_qr,
-          qr_image: data.qr_image,
-          emitida_em: data.criado_em || new Date().toISOString(),
-        });
-      }
-      toast.success(quantidade > 1 ? `${quantidade} etiquetas geradas!` : "Etiqueta gerada!");
-      setPedidoReferencia("");
-      setQuantidadeEtiquetas("1");
+      const { data } = await api.post<{ lote: { codigo: string }; etiquetas: EtiquetaImpressao[] }>("/api/lotes", {
+        ...loteForm,
+        cliente_id: Number(loteForm.cliente_id),
+        produto_id: Number(loteForm.produto_id),
+        quantidade_caixas: quantidade,
+      });
+      toast.success(`Lote ${data.lote.codigo} criado com ${quantidade} etiqueta(s)!`);
+      setLoteForm((f) => ({ ...LOTE_VAZIO, cliente_id: f.cliente_id }));
       loadAll();
-      imprimirEtiquetas(gerados);
+      imprimirEtiquetas(data.etiquetas);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Falha ao gerar etiqueta"));
+      toast.error(getApiErrorMessage(error, "Falha ao gerar o lote"));
     } finally {
       setGerandoEtiqueta(false);
     }
@@ -320,17 +271,8 @@ export function ProductManagement() {
   const reimprimirEtiqueta = async (etiqueta: Etiqueta) => {
     setReimprimindoId(etiqueta.id);
     try {
-      const { data } = await api.get(`/api/etiquetas/${etiqueta.id}/qrcode`);
-      imprimirEtiquetas([{
-        produto_nome: etiqueta.produto_nome,
-        produto_sku: etiqueta.produto_sku,
-        peso_esperado_kg: etiqueta.produto_peso_esperado_kg,
-        tolerancia_kg: etiqueta.produto_tolerancia_kg,
-        pedido_referencia: etiqueta.pedido_referencia,
-        codigo_qr: data.codigo_qr,
-        qr_image: data.qr_image,
-        emitida_em: etiqueta.criado_em,
-      }]);
+      const { data } = await api.get<EtiquetaImpressao>(`/api/etiquetas/${etiqueta.id}/qrcode`);
+      imprimirEtiquetas([data]);
     } catch {
       toast.error("Falha ao carregar etiqueta para impressão");
     } finally {
@@ -396,12 +338,13 @@ export function ProductManagement() {
                   <th className="px-4 py-3 text-left font-semibold text-[#424242]">Categoria</th>
                   <th className="px-4 py-3 text-left font-semibold text-[#424242]">Peso Esperado</th>
                   <th className="px-4 py-3 text-left font-semibold text-[#424242]">Tolerância</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Valor/caixa</th>
                   <th className="px-4 py-3 text-left font-semibold text-[#424242]">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {produtos.length === 0 ? (
-                  <tr><td colSpan={6} className="text-center py-10 text-[#717182]">Nenhum produto cadastrado ainda.</td></tr>
+                  <tr><td colSpan={7} className="text-center py-10 text-[#717182]">Nenhum produto cadastrado ainda.</td></tr>
                 ) : produtos.map((p) => (
                   <tr key={p.id} className="hover:bg-[#F5F5F5]/50">
                     <td className="px-4 py-3 font-mono text-xs text-[#717182]">{p.sku}</td>
@@ -409,6 +352,11 @@ export function ProductManagement() {
                     <td className="px-4 py-3 text-[#424242]">{p.categoria || "—"}</td>
                     <td className="px-4 py-3 text-[#424242]">{Number(p.peso_esperado_kg).toFixed(3)} kg</td>
                     <td className="px-4 py-3 text-[#424242]">± {Number(p.tolerancia_kg).toFixed(3)} kg</td>
+                    <td className="px-4 py-3 text-[#424242]">
+                      {p.valor_unitario !== null && p.valor_unitario !== undefined && p.valor_unitario !== ""
+                        ? Number(p.valor_unitario).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+                        : <span className="text-[#717182]">—</span>}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
                         <button onClick={() => openEdit(p)} className="p-2 hover:bg-blue-50 rounded-lg transition-colors group" title="Editar">
@@ -494,32 +442,61 @@ export function ProductManagement() {
 
       {tab === "etiquetas" && (
         <>
-          {/* Gerar etiqueta */}
+          {/* Gerar lote de etiquetas para um cliente */}
           <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-6">
             <h3 className="text-lg font-semibold text-[#424242] mb-1 flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-[#2E7D32]" /> Gerar Etiquetas (QR Code)
+              <QrCode className="w-5 h-5 text-[#2E7D32]" /> Gerar Lote de Etiquetas
             </h3>
-            <p className="text-xs text-[#717182] mb-4">Gere em lote para o processo de embalagem do dia anterior ao envio — abre pronto para impressão.</p>
-            <div className="flex flex-col md:flex-row gap-3">
-              <select value={etiquetaProdutoId} onChange={(e) => setEtiquetaProdutoId(e.target.value)} className="flex-1 px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm">
-                <option value="">Selecione o produto</option>
-                {produtos.map((p) => <option key={p.id} value={String(p.id)}>{p.sku} — {p.nome}</option>)}
-              </select>
-              <input
-                type="text" value={pedidoReferencia} onChange={(e) => setPedidoReferencia(e.target.value)}
-                placeholder="Referência do pedido (opcional)"
-                className="flex-1 px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm"
-              />
-              <input
-                type="number" min={1} max={100} value={quantidadeEtiquetas}
-                onChange={(e) => setQuantidadeEtiquetas(e.target.value)}
-                title="Quantidade de etiquetas"
-                className="w-full md:w-28 px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm"
-              />
-              <button onClick={gerarEtiqueta} disabled={gerandoEtiqueta} className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg font-medium flex items-center justify-center gap-2 disabled:opacity-60 whitespace-nowrap">
-                {gerandoEtiqueta ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
-                Gerar e Imprimir
-              </button>
+            <p className="text-xs text-[#717182] mb-4">
+              Um lote = um envio para um cliente: N caixas de um produto, da mesma safra. Sai uma etiqueta por caixa,
+              com o destino em destaque. O andamento do lote aparece em <Link to="/clientes" className="text-[#2E7D32] underline">Clientes</Link>.
+            </p>
+            {clientes.length === 0 && (
+              <p className="text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mb-4">
+                Nenhum cliente cadastrado ainda. Cadastre em <Link to="/clientes" className="underline font-medium">Clientes</Link> (ex: Honda).
+              </p>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[#717182] mb-1">Cliente (destino) *</label>
+                <select value={loteForm.cliente_id} onChange={(e) => setLoteForm((f) => ({ ...f, cliente_id: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm">
+                  <option value="">Selecione o cliente</option>
+                  {clientes.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#717182] mb-1">Produto *</label>
+                <select value={loteForm.produto_id} onChange={(e) => setLoteForm((f) => ({ ...f, produto_id: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm">
+                  <option value="">Selecione o produto</option>
+                  {produtos.map((p) => <option key={p.id} value={String(p.id)}>{p.sku} — {p.nome}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#717182] mb-1">Quantidade de caixas *</label>
+                <input type="number" min={1} max={500} value={loteForm.quantidade_caixas} onChange={(e) => setLoteForm((f) => ({ ...f, quantidade_caixas: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#717182] mb-1">Safra / lote de produção</label>
+                <input type="text" value={loteForm.safra} onChange={(e) => setLoteForm((f) => ({ ...f, safra: e.target.value }))} placeholder="Ex: OP-2026-118" className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#717182] mb-1">Data de produção</label>
+                <input type="date" value={loteForm.data_producao} onChange={(e) => setLoteForm((f) => ({ ...f, data_producao: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#717182] mb-1">Pedido</label>
+                <input type="text" value={loteForm.pedido_referencia} onChange={(e) => setLoteForm((f) => ({ ...f, pedido_referencia: e.target.value }))} placeholder="Ex: PED-0002" className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-medium text-[#717182] mb-1">Local de entrega no cliente</label>
+                <input type="text" value={loteForm.local_entrega} onChange={(e) => setLoteForm((f) => ({ ...f, local_entrega: e.target.value }))} placeholder="Ex: Planta Sumaré — Doca 3" className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+              </div>
+              <div className="flex items-end">
+                <button onClick={gerarLote} disabled={gerandoEtiqueta} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg font-medium flex items-center justify-center gap-2 disabled:opacity-60 whitespace-nowrap">
+                  {gerandoEtiqueta ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
+                  Gerar Lote e Imprimir
+                </button>
+              </div>
             </div>
           </div>
 
@@ -534,6 +511,7 @@ export function ProductManagement() {
                   <tr>
                     <th className="px-4 py-3 text-left font-semibold text-[#424242]">Código QR</th>
                     <th className="px-4 py-3 text-left font-semibold text-[#424242]">Produto</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Destino / Lote</th>
                     <th className="px-4 py-3 text-left font-semibold text-[#424242]">Pedido</th>
                     <th className="px-4 py-3 text-left font-semibold text-[#424242]">Emitida em</th>
                     <th className="px-4 py-3 text-left font-semibold text-[#424242]">Ações</th>
@@ -541,11 +519,19 @@ export function ProductManagement() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {etiquetas.length === 0 ? (
-                    <tr><td colSpan={5} className="text-center py-10 text-[#717182]">Nenhuma etiqueta emitida ainda.</td></tr>
+                    <tr><td colSpan={6} className="text-center py-10 text-[#717182]">Nenhuma etiqueta emitida ainda.</td></tr>
                   ) : etiquetas.map((e) => (
                     <tr key={e.id} className="hover:bg-[#F5F5F5]/50">
                       <td className="px-4 py-3 font-mono text-xs text-[#424242]">{e.codigo_qr}</td>
                       <td className="px-4 py-3 text-[#424242]">{e.produto_nome || "—"}</td>
+                      <td className="px-4 py-3 text-[#424242]">
+                        {e.cliente_nome ? (
+                          <>
+                            <p className="font-semibold">{e.cliente_nome}</p>
+                            <p className="text-xs text-[#717182]">{e.lote_codigo} · caixa {e.volume}/{e.volumes_total}</p>
+                          </>
+                        ) : <span className="text-[#717182]">avulsa</span>}
+                      </td>
                       <td className="px-4 py-3 text-[#424242]">{e.pedido_referencia || "—"}</td>
                       <td className="px-4 py-3 text-[#717182]">{new Date(e.criado_em).toLocaleDateString("pt-BR")}</td>
                       <td className="px-4 py-3">
@@ -600,6 +586,11 @@ export function ProductManagement() {
                   <label className="block text-sm font-medium text-[#424242] mb-1.5">Tolerância (kg)</label>
                   <input type="text" inputMode="decimal" value={form.tolerancia_kg} onChange={(e) => setForm((f) => ({ ...f, tolerancia_kg: e.target.value }))} placeholder="0,050" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
                 </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#424242] mb-1.5">Valor de cada caixa (R$)</label>
+                <input type="text" inputMode="decimal" value={form.valor_unitario} onChange={(e) => setForm((f) => ({ ...f, valor_unitario: e.target.value }))} placeholder="Ex: 85,00 (opcional)" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                <p className="text-xs text-[#717182] mt-1">Usado para mostrar em reais quanto foi aproveitado ou perdido por cliente.</p>
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => !saving && setShowModal(false)} disabled={saving} className="flex-1 px-4 py-3 rounded-lg border border-gray-200 text-[#424242] font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">

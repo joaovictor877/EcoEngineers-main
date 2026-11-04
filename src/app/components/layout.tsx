@@ -12,6 +12,7 @@ import {
   Tags,
   Camera,
   BarChart3,
+  Handshake,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -29,6 +30,10 @@ interface ValidacaoEvento {
   produto_nome: string | null;
   qrcode_lido: string | null;
   posto_nome?: string | null;
+  cliente_nome?: string | null;
+  lote_codigo?: string | null;
+  volume?: number | null;
+  volumes_total?: number | null;
 }
 
 const ALL_NAV = [
@@ -37,6 +42,7 @@ const ALL_NAV = [
   { path: "/cameras",           label: "Câmeras",                icon: Camera          },
   { path: "/register-waste",    label: "Registrar Material",    icon: FileInput       },
   { path: "/tracking",          label: "Validação de Expedição",icon: Route           },
+  { path: "/clientes",          label: "Clientes",              icon: Handshake       },
   { path: "/products",          label: "Cadastros",             icon: Tags            },
   { path: "/materials",         label: "Análise do Processo",   icon: BarChart3       },
   { path: "/reports",           label: "Relatórios",            icon: FileText        },
@@ -64,7 +70,9 @@ export function Layout() {
       setRetidas((n) => n + 1);
       const prefs = getAlertPrefs();
       if (!prefs.reprovacoes) return;
-      const caixa = v.qrcode_lido || `#${v.id}`;
+      const caixa = v.cliente_nome
+        ? `${v.volume ?? "?"}/${v.volumes_total ?? "?"} do lote ${v.lote_codigo} (${v.cliente_nome})`
+        : v.qrcode_lido || `#${v.id}`;
       const titulo = `Caixa ${caixa} reprovada e retida`;
       const detalhe = `${v.produto_nome ? v.produto_nome + " — " : ""}${v.motivo_divergencia || "verifique a caixa"}`;
       toast.error(titulo, { description: detalhe, duration: 10000 });
@@ -72,12 +80,28 @@ export function Layout() {
       if (document.hidden) notificarSistema(titulo, detalhe);
     };
 
+    // Alertas e atualizações dos lotes/clientes (ocorrência no cliente,
+    // avaliação ruim, lote com muitos incidentes, lote pronto/expedido...).
+    const onProcesso = (a: { nivel: "alerta" | "info"; titulo: string; mensagem: string; tipo: string }) => {
+      const prefs = getAlertPrefs();
+      if (!prefs.reprovacoes) return;
+      if (a.nivel === "alerta") {
+        toast.warning(a.titulo, { description: a.mensagem, duration: 12000 });
+        if (prefs.som) bipe();
+        if (document.hidden) notificarSistema(a.titulo, a.mensagem, "/clientes");
+      } else {
+        toast.info(a.titulo, { description: a.mensagem, duration: 6000 });
+      }
+    };
+
     socket.connect();
     socket.on("validacao_concluida", onValidacao);
     socket.on("validacao_resolvida", atualizarContador);
+    socket.on("alerta_processo", onProcesso);
     return () => {
       socket.off("validacao_concluida", onValidacao);
       socket.off("validacao_resolvida", atualizarContador);
+      socket.off("alerta_processo", onProcesso);
       socket.disconnect();
     };
   }, []);

@@ -37,7 +37,7 @@ export function canAccess(role: UserRole | undefined, path: string): boolean {
   const operadorRoutes = ['/', '/register-waste', '/tracking', '/validation-station', '/cameras'];
   // /materials agora é a Análise do Processo (só leitura de taxas/projeções,
   // sem cadastro) — faz sentido para o gestor acompanhar.
-  const gestorRoutes   = ['/', '/tracking', '/reports', '/materials'];
+  const gestorRoutes   = ['/', '/tracking', '/clientes', '/reports', '/materials'];
   if (role === 'operador') return operadorRoutes.includes(path);
   if (role === 'gestor')   return gestorRoutes.includes(path);
   return false;

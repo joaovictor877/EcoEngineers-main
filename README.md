@@ -39,6 +39,20 @@ Posto de validação (novo):
 - GET/POST /api/validacoes/calibracoes — calibração da balança contra massa padrão
 - GET /api/push/chave-publica, POST /api/push/inscrever — alerta Web Push no celular do gestor
 
+Clientes e lotes (visão por cliente — tela "Clientes"):
+- GET/POST/PUT/DELETE /api/clientes — clientes de destino (ex: Honda), com resumo de indicadores
+- GET /api/clientes/:id/painel — aproveitamento, perdas, incidentes, escape, satisfação e atualizações
+- POST /api/lotes — cria o lote (produto + safra + N caixas) e já gera uma etiqueta por caixa
+- GET /api/lotes/:id — caixa por caixa, linha do tempo do processo e ocorrências
+- PUT /api/lotes/:id/expedir | /entregar — expedição só com todas as caixas aprovadas no posto
+- POST /api/lotes/:id/ocorrencias — problema encontrado pelo cliente (escape)
+- PUT /api/lotes/:id/avaliacao — satisfação do cliente (nota 1 a 5 + comentário)
+- PUT /api/validacoes/:id/resolver { tipo: 'corrigida' | 'descartada' } — descartada conta como perda
+
+Indicadores: sucesso de primeira (aprovadas na 1ª validação), incidente interno (reprovadas no
+posto), escape (problemas que chegaram ao cliente), aproveitamento e perda (em caixas e em R$ se o
+produto tiver "valor por caixa"). Alertas em tempo real (evento Socket.IO `alerta_processo` + push).
+
 Critérios (imagem + peso + QR Code): reprova se o QR não tem etiqueta, se o peso sai da
 tolerância do produto ou se a imagem não confere com o produto (com `OPENAI_API_KEY`).
 Caixa reprovada fica **retida** e só é liberada por uma nova validação aprovada.
@@ -64,6 +78,8 @@ Variáveis de ambiente atuais:
 - IMAGEM_CONFIANCA_MIN (padrão 60) — confiança mínima para a imagem reprovar
 - CALIBRACAO_VALIDADE_DIAS (padrão 7), CALIBRACAO_ERRO_MAX_PERCENT (padrão 1),
   CALIBRACAO_OBRIGATORIA=true (reprova caixa pesada com balança sem calibração válida)
+- ALERTA_TAXA_INCIDENTE (padrão 10) e ALERTA_MINIMO_VALIDADAS (padrão 3) — alerta quando um
+  lote passa dessa % de caixas reprovadas no posto
 - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (opcionais) — sem elas, são geradas e guardadas no banco
 
 Quer publicar no Git?
