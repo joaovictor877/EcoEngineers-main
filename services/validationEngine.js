@@ -116,25 +116,41 @@ async function calibracaoValida(dbQuery, postoId) {
  * câmera do próprio posto).
  */
 async function capturarImagemDoPosto(dbQuery, posto) {
-  if (!posto || !posto.camera_id) return null;
   try {
-    const r = await dbQuery('SELECT * FROM cameras WHERE id = $1', [posto.camera_id]);
-    const camera = r.rows[0];
-    if (!camera) return null;
-    const uploadsDir = getUploadsDir();
-    if (camera.modo_conexao === 'push') {
-      const live = path.join(uploadsDir, `camera_live_${camera.id}.jpg`);
-      if (!fs.existsSync(live) || Date.now() - fs.statSync(live).mtimeMs > 15000) return null;
-      const filename = `val_${Date.now()}_${Math.round(Math.random() * 1e6)}.jpg`;
-      const filepath = path.join(uploadsDir, filename);
-      fs.copyFileSync(live, filepath);
-      return { fieldname: 'imagem', originalname: filename, filename, path: filepath, mimetype: 'image/jpeg', size: fs.statSync(filepath).size };
+    // Sem câmera vinculada ao posto: usa a câmera cadastrada (o projeto tem uma só Mibo).
+    let cameraId = posto && posto.camera_id;
+    if (!cameraId) {
+      const r = await dbQuery('SELECT MIN(id) AS id FROM cameras');
+      cameraId = r.rows[0] && r.rows[0].id;
     }
-    return await capturarFrameCamera(camera.url_stream);
+    if (!cameraId) return null;
+    return await capturarFotoDaCamera(dbQuery, cameraId);
   } catch (e) {
     console.warn('[Validacao] Não foi possível capturar a câmera do posto:', e.message);
     return null;
   }
+}
+
+/**
+ * Tira a foto de uma câmera cadastrada (tela Câmeras).
+ *  - ponte local (push): usa a última foto enviada pela ponte (até 15 s);
+ *  - acesso direto (pull): captura um frame da URL cadastrada.
+ * Retorna null se a câmera não existe ou a ponte não mandou foto recente.
+ */
+async function capturarFotoDaCamera(dbQuery, cameraId) {
+  const r = await dbQuery('SELECT * FROM cameras WHERE id = $1', [cameraId]);
+  const camera = r.rows[0];
+  if (!camera) return null;
+  const uploadsDir = getUploadsDir();
+  if (camera.modo_conexao === 'push') {
+    const live = path.join(uploadsDir, `camera_live_${camera.id}.jpg`);
+    if (!fs.existsSync(live) || Date.now() - fs.statSync(live).mtimeMs > 15000) return null;
+    const filename = `val_${Date.now()}_${Math.round(Math.random() * 1e6)}.jpg`;
+    const filepath = path.join(uploadsDir, filename);
+    fs.copyFileSync(live, filepath);
+    return { fieldname: 'imagem', originalname: filename, filename, path: filepath, mimetype: 'image/jpeg', size: fs.statSync(filepath).size };
+  }
+  return await capturarFrameCamera(camera.url_stream);
 }
 
 // Registro best-effort em analises_ia — não bloqueia a validação se falhar.
@@ -359,4 +375,4 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
   return payload;
 }
 
-module.exports = { executarValidacao, buscarValidacao, extrairCodigo, classificarSeveridade, SELECT_VALIDACAO };
+module.exports = { executarValidacao, buscarValidacao, capturarFotoDaCamera, extrairCodigo, classificarSeveridade, SELECT_VALIDACAO };

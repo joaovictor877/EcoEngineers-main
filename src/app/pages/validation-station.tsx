@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import api, { API_URL } from "../lib/api";
 import { socket } from "../lib/socket";
 import {
-  CameraPreview, statusColor, statusDot, normalizeCameraBase,
+  CameraLivePreview, CameraPushPreview, statusColor, statusDot,
 } from "../components/camera-preview";
 import type { DevStatus } from "../components/camera-preview";
 
@@ -18,6 +18,14 @@ interface Posto {
   localizacao: string | null;
   linha?: string | null;
   codigo?: string | null;
+  camera_id?: number | null;
+}
+
+interface CameraCadastrada {
+  id: number;
+  nome: string;
+  protocolo: "http" | "rtsp";
+  modo_conexao: "pull" | "push";
 }
 
 type Criterio = "ok" | "falhou" | "nao_verificado";
@@ -87,11 +95,9 @@ export function ValidationStation() {
 
   const [focusedPanel, setFocusedPanel] = useState<"camera" | "balanca">("camera");
 
-  const [cameraUrl, setCameraUrl] = useState(
-    import.meta.env.VITE_CAMERA_URL || "https://camera.joaovictor.app.br"
-  );
-  const [cameraActive, setCameraActive] = useState(false);
-  const [cameraSession, setCameraSession] = useState(0);
+  // Câmera cadastrada na tela Câmeras (ex.: a Mibo) — não se digita URL aqui.
+  const [cameras, setCameras] = useState<CameraCadastrada[]>([]);
+  const [cameraId, setCameraId] = useState("");
 
   const [peso, setPeso] = useState("");
   // O peso só pode ser digitado com a entrada manual liberada — e fica registrado assim.
@@ -164,6 +170,10 @@ export function ValidationStation() {
   }, []);
 
   useEffect(() => {
+    api.get<CameraCadastrada[]>("/api/cameras")
+      .then((r) => setCameras(r.data))
+      .catch(() => toast.error("Falha ao carregar as câmeras cadastradas"));
+
     api.get<Posto[]>("/api/validacoes/postos")
       .then((r) => {
         setPostos(r.data);
@@ -186,15 +196,16 @@ export function ValidationStation() {
   const calibracaoValida = !!ultimaCalibracao && !!Number(ultimaCalibracao.aprovada) &&
     (Date.now() - new Date(ultimaCalibracao.criado_em).getTime()) / 86400000 <= CALIBRACAO_VALIDADE_DIAS;
 
-  const conectarCamera = () => {
-    const normalized = normalizeCameraBase(cameraUrl);
-    if (!normalized) { toast.error("Informe a URL da câmera"); return; }
-    setCameraUrl(normalized);
-    setCameraActive(true);
-    setCameraSession((s) => s + 1);
-    setHwStatus((p) => ({ ...p, camera: "ativa" }));
-    toast.success("📷 Câmera conectada!");
-  };
+  // Escolhe a câmera vinculada ao posto; sem vínculo, a primeira cadastrada.
+  useEffect(() => {
+    if (cameras.length === 0) return;
+    const posto = postos.find((p) => String(p.id) === postoId);
+    const doPosto = posto?.camera_id && cameras.find((c) => c.id === posto.camera_id);
+    setCameraId(String((doPosto || cameras[0]).id));
+  }, [cameras, postos, postoId]);
+
+  const cameraAtual = cameras.find((c) => String(c.id) === cameraId) || null;
+  const cameraActive = !!cameraAtual;
 
   const conectarHardware = () => {
     setHwStatus((p) => ({ ...p, esp32: "conectado", arduino: "conectado", sensor: "ativo" }));
@@ -205,7 +216,7 @@ export function ValidationStation() {
     (typeof error?.response?.data?.error === "string" && error.response.data.error.trim()) || fallback;
 
   const validarItem = async (pesoBalanca?: number) => {
-    if (!cameraUrl.trim()) { toast.error("Configure a URL da câmera primeiro"); return; }
+    if (!cameraAtual) { toast.error("Cadastre a câmera na tela Câmeras primeiro"); return; }
     const pesoNum = pesoBalanca ?? Number(peso.replace(",", "."));
     if (!peso && pesoBalanca === undefined) { toast.error("Aguardando leitura da balança"); return; }
     if (!Number.isFinite(pesoNum) || pesoNum <= 0) { toast.error("Peso inválido"); return; }
@@ -216,7 +227,7 @@ export function ValidationStation() {
     toast.info("🔍 Capturando imagem, lendo QR e cruzando peso + imagem...");
     try {
       const { data } = await api.post<Validacao>("/api/validacoes", {
-        camera_url: cameraUrl,
+        camera_id: cameraAtual.id,
         peso_medido: pesoNum,
         posto_id: postoId || null,
         origem_peso: pesoManual ? "manual" : "balanca",
@@ -338,31 +349,43 @@ export function ValidationStation() {
                 )}
               </div>
               <div className="aspect-video bg-gray-900 flex items-center justify-center overflow-hidden">
-                {cameraActive ? (
-                  <CameraPreview
-                    key={`${cameraUrl}-${cameraSession}`}
-                    cameraUrl={cameraUrl}
-                    onStatusChange={(status) => setHwStatus((p) => (p.camera === status ? p : { ...p, camera: status }))}
-                  />
+                {cameraAtual ? (
+                  cameraAtual.modo_conexao === "push" ? (
+                    <CameraPushPreview
+                      key={cameraAtual.id}
+                      cameraId={cameraAtual.id}
+                      onStatusChange={(status) => setHwStatus((p) => (p.camera === status ? p : { ...p, camera: status }))}
+                    />
+                  ) : (
+                    <CameraLivePreview
+                      key={cameraAtual.id}
+                      cameraId={cameraAtual.id}
+                      onStatusChange={(status) => setHwStatus((p) => (p.camera === status ? p : { ...p, camera: status }))}
+                    />
+                  )
                 ) : (
                   <div className="text-center text-gray-500 p-6">
                     <Camera className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                    <p className="text-sm">Câmera desconectada</p>
+                    <p className="text-sm">Nenhuma câmera cadastrada</p>
+                    <p className="text-xs mt-1 opacity-70">Cadastre a Mibo na tela Câmeras.</p>
                   </div>
                 )}
               </div>
-              <div className="p-4 space-y-2">
-                <input
-                  type="text"
-                  value={cameraUrl}
-                  onChange={(e) => setCameraUrl(e.target.value)}
-                  placeholder="https://camera.joaovictor.app.br"
-                  className="w-full text-sm px-3 py-2 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none transition-all"
-                />
-                <button onClick={conectarCamera} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1">
-                  <Wifi className="w-3.5 h-3.5" /> Conectar Câmera
-                </button>
-              </div>
+              {cameras.length > 1 && (
+                <div className="p-4">
+                  <label className="block text-xs font-medium text-[#717182] mb-1">Câmera</label>
+                  <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-transparent bg-[#F5F5F5] focus:border-[#2E7D32] focus:outline-none text-sm">
+                    {cameras.map((c) => (
+                      <option key={c.id} value={String(c.id)}>{c.nome}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {cameraAtual && cameras.length === 1 && (
+                <p className="px-4 py-3 text-xs text-[#717182]">
+                  {cameraAtual.nome} · {cameraAtual.modo_conexao === "push" ? "ponte local" : "acesso direto"}
+                </p>
+              )}
             </div>
           ) : (
             <button
@@ -561,7 +584,7 @@ export function ValidationStation() {
           ) : (
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-10 text-center text-[#717182]">
               <ScanLine className="w-10 h-10 mx-auto mb-2 opacity-30" />
-              <p className="text-sm">Conecte a câmera e a balança e clique em "Capturar e Validar" — ou ligue a validação automática.</p>
+              <p className="text-sm">Com a câmera ao vivo e a balança lendo, clique em "Capturar e Validar" — ou ligue a validação automática.</p>
             </div>
           )}
 

@@ -45,7 +45,7 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
     const r = await dbQuery(
       `SELECT pv.id AS posto_id, pv.nome AS posto_nome, c.id AS camera_id, c.nome AS camera_nome,
               c.url_stream, c.modo_conexao
-       FROM postos_validacao pv LEFT JOIN cameras c ON pv.camera_id = c.id
+       FROM postos_validacao pv LEFT JOIN cameras c ON c.id = COALESCE(pv.camera_id, (SELECT MIN(id) FROM cameras))
        WHERE pv.id = $1`,
       [postoId]
     );

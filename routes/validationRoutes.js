@@ -7,7 +7,7 @@ const path    = require('path');
 const multer  = require('multer');
 const { capturarFrameCamera } = require('../services/aiService');
 const { getUploadsDir } = require('../services/uploadDir');
-const { executarValidacao, buscarValidacao, extrairCodigo, SELECT_VALIDACAO } = require('../services/validationEngine');
+const { executarValidacao, buscarValidacao, capturarFotoDaCamera, extrairCodigo, SELECT_VALIDACAO } = require('../services/validationEngine');
 
 const uploadsDir = getUploadsDir();
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
@@ -43,13 +43,20 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
     let file = req.file || null;
     try {
       const { posto_id, camera_url } = req.body;
+      const cameraId = req.body.camera_id ? parseInt(req.body.camera_id, 10) : null;
       const pesoMedido = req.body.peso_medido !== undefined ? parseFloat(req.body.peso_medido) : null;
 
-      if (!file && camera_url) {
+      if (!file && cameraId) {
+        // Câmera cadastrada (tela Câmeras) — ex.: a Mibo pela ponte local
+        file = await capturarFotoDaCamera(dbQuery, cameraId);
+        if (!file) {
+          return res.status(502).json({ error: 'A câmera não mandou foto recente. Confira se a ponte da câmera (bridge-camera-online) está rodando no PC ao lado da Mibo.' });
+        }
+      } else if (!file && camera_url) {
         file = await capturarFrameCamera(camera_url);
       }
       if (!file) {
-        return res.status(400).json({ error: 'Envie uma imagem ou informe camera_url' });
+        return res.status(400).json({ error: 'Envie uma imagem ou escolha a câmera do posto' });
       }
       if (pesoMedido === null || !isFinite(pesoMedido) || pesoMedido < 0) {
         return res.status(400).json({ error: 'peso_medido é obrigatório e deve ser um número válido' });
