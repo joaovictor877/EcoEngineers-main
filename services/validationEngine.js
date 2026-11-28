@@ -13,6 +13,37 @@ const CALIBRACAO_OBRIGATORIA = String(process.env.CALIBRACAO_OBRIGATORIA || '').
 // Confiança mínima para a divergência por imagem reprovar a caixa.
 const IMAGEM_CONFIANCA_MIN = Number(process.env.IMAGEM_CONFIANCA_MIN || 60);
 
+/**
+ * Cor do LED da conferência (esteira e posto):
+ *   vermelho -> erro grave: sem QR, QR que não existe no cadastro, peça fora
+ *               do cadastro ou peça com defeito (segundo a análise da imagem)
+ *   laranja  -> divergência: peso fora da margem ou peça de outro produto
+ *   verde    -> tudo confere
+ * Só leva em conta a imagem quando a análise tem confiança mínima.
+ */
+function classificarSeveridade({ codigoQr, etiqueta, pesoFalhou, verificacaoImagem, confiancaMinima = IMAGEM_CONFIANCA_MIN }) {
+  const motivosGraves = [];
+  const divergencias = [];
+  if (!codigoQr) motivosGraves.push('qr_ausente');
+  else if (!etiqueta) motivosGraves.push('qr_invalido');
+  const imagemConfiavel = verificacaoImagem && verificacaoImagem.confianca >= confiancaMinima;
+  if (imagemConfiavel && verificacaoImagem.situacao === 'defeito') motivosGraves.push('defeito');
+  if (imagemConfiavel && verificacaoImagem.situacao === 'nao_reconhecido') motivosGraves.push('peca_nao_cadastrada');
+  if (imagemConfiavel && verificacaoImagem.situacao === 'item_diferente') divergencias.push('item_diferente');
+  if (pesoFalhou) divergencias.push('peso');
+  if (motivosGraves.length) return { severidade: 'vermelho', causas: [...motivosGraves, ...divergencias] };
+  if (divergencias.length) return { severidade: 'laranja', causas: divergencias };
+  return { severidade: 'verde', causas: [] };
+}
+
+// Produtos ativos, para a análise de imagem saber o que é "peça cadastrada".
+async function listarProdutosAtivos(dbQuery) {
+  try {
+    const r = await dbQuery('SELECT nome, sku FROM produtos WHERE ativo = 1 ORDER BY nome LIMIT 60');
+    return r.rows;
+  } catch (_) { return []; }
+}
+
 // O QR traz "código | SKU | Destino: ... | Lote ... | Caixa 1/5"; só o código
 // identifica a caixa. Etiquetas antigas (só o código) continuam funcionando.
 function extrairCodigo(qr) {
@@ -133,6 +164,7 @@ async function inserirValidacao(dbQuery, dbClient, v) {
     'posto_id', 'etiqueta_id', 'produto_esperado_id', 'analise_ia_id', 'usuario_id',
     'peso_medido', 'qrcode_lido', 'imagem_url', 'resultado', 'motivo_divergencia',
     'status_entrega', 'origem', 'origem_peso', 'imagem_confere', 'imagem_confianca', 'balanca_calibrada',
+    'severidade', 'turno_id',
   ];
   const values = cols.map((c) => (v[c] === undefined ? null : v[c]));
   const placeholders = cols.map((_, i) => `$${i + 1}`).join(',');
@@ -188,7 +220,9 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
   const { etiqueta, produto } = await buscarEtiquetaEProduto(dbQuery, codigoQr);
 
   const [verificacaoImagem, calibrada] = await Promise.all([
-    file && produto ? verificarImagemProduto(file.path, produto) : Promise.resolve(null),
+    file && produto
+      ? listarProdutosAtivos(dbQuery).then((outros) => verificarImagemProduto(file.path, produto, outros))
+      : Promise.resolve(null),
     calibracaoValida(dbQuery, posto ? posto.id : null),
   ]);
 
@@ -226,7 +260,12 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
     else criterios.imagem = verificacaoImagem.confianca >= IMAGEM_CONFIANCA_MIN ? 'falhou' : 'nao_verificado';
   }
   if (verificacaoImagem && !verificacaoImagem.confere && verificacaoImagem.confianca >= IMAGEM_CONFIANCA_MIN) {
-    motivos.push(`Imagem não confere com "${produto.nome}": ${verificacaoImagem.observacao}`.trim());
+    const descricao = {
+      defeito: 'peça com defeito',
+      nao_reconhecido: 'peça não cadastrada',
+      item_diferente: `peça de outro produto${verificacaoImagem.item_identificado ? ` (${verificacaoImagem.item_identificado})` : ''}`,
+    }[verificacaoImagem.situacao] || 'imagem não confere';
+    motivos.push(`Imagem: ${descricao} — esperado "${produto.nome}". ${verificacaoImagem.observacao}`.trim());
   } else if (!verificacaoImagem && etiqueta) {
     avisos.push(file ? 'Imagem não verificada (serviço de visão indisponível).' : 'Validação sem imagem do item.');
   }
@@ -239,6 +278,9 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
   if (input.origemPeso === 'manual') avisos.push('Peso digitado manualmente (não veio da balança).');
 
   const resultado = motivos.length ? 'reprovado' : 'aprovado';
+  const { severidade, causas } = classificarSeveridade({
+    codigoQr, etiqueta, pesoFalhou: criterios.peso === 'falhou', verificacaoImagem,
+  });
 
   const validacao = await inserirValidacao(dbQuery, dbClient, {
     posto_id: posto ? posto.id : null,
@@ -258,6 +300,8 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
     imagem_confere: verificacaoImagem ? (verificacaoImagem.confere ? 1 : 0) : null,
     imagem_confianca: verificacaoImagem ? verificacaoImagem.confianca : null,
     balanca_calibrada: calibrada === null ? null : (calibrada ? 1 : 0),
+    severidade,
+    turno_id: input.turnoId || null,
   });
 
   // Caixa corrigida e revalidada com sucesso: as retenções anteriores da
@@ -297,6 +341,8 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
     ia: aiResult,
     verificacao_imagem: verificacaoImagem,
     criterios,
+    severidade,
+    causas,
     avisos,
   };
 
@@ -313,4 +359,4 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
   return payload;
 }
 
-module.exports = { executarValidacao, buscarValidacao, extrairCodigo, SELECT_VALIDACAO };
+module.exports = { executarValidacao, buscarValidacao, extrairCodigo, classificarSeveridade, SELECT_VALIDACAO };

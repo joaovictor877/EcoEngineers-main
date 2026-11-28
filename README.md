@@ -49,6 +49,22 @@ Clientes e lotes (visão por cliente — tela "Clientes"):
 - PUT /api/lotes/:id/avaliacao — satisfação do cliente (nota 1 a 5 + comentário)
 - PUT /api/validacoes/:id/resolver { tipo: 'corrigida' | 'descartada' } — descartada conta como perda
 
+Esteira (tela "Esteira" no site e no app Android):
+- GET /api/esteira — estado (desligada / andando / conferindo / parada_alerta / pausada), LED aceso,
+  dispositivos online, turno do dia com a contagem verde/laranja/vermelho e as últimas caixas
+- POST /api/esteira/ligar | desligar | pausar | retomar | zerar-balanca
+- GET /api/esteira/turnos — histórico dos turnos
+- Dispositivos (header x-api-key = HARDWARE_API_KEY), consultados a cada ~0,3–0,4 s:
+  GET /api/esteira/dispositivo/motor?rodando=&sensor=&caixa=&seq= → { cmd: andar|parar, seq }
+  GET /api/esteira/dispositivo/balanca?peso=&estavel= → { led, tarar_seq }
+- Fluxo: o sensor da balança para o motor na hora → o servidor espera o peso estável, pega a foto
+  da câmera do posto (Cadastros → Postos e Linhas) e confere QR + peso + ChatGPT →
+  verde: a esteira volta a andar sozinha | laranja (peso fora da margem, peça de outro produto) ou
+  vermelho (QR ausente/inválido, peça não cadastrada, peça com defeito): fica parada até "Retomar".
+- Cada "Ligar" abre um turno e cada "Desligar" fecha; o estado fica no banco (sobrevive a reinícios).
+- Balança: ESP32 (hardware/esteira_balanca_esp32) ou o Arduino UNO por USB com
+  scripts/ponte-balanca-esteira.bat no notebook ao lado da máquina.
+
 Indicadores: sucesso de primeira (aprovadas na 1ª validação), incidente interno (reprovadas no
 posto), escape (problemas que chegaram ao cliente), aproveitamento e perda (em caixas e em R$ se o
 produto tiver "valor por caixa"). Alertas em tempo real (evento Socket.IO `alerta_processo` + push).
@@ -80,6 +96,8 @@ Variáveis de ambiente atuais:
   CALIBRACAO_OBRIGATORIA=true (reprova caixa pesada com balança sem calibração válida)
 - ALERTA_TAXA_INCIDENTE (padrão 10) e ALERTA_MINIMO_VALIDADAS (padrão 3) — alerta quando um
   lote passa dessa % de caixas reprovadas no posto
+- ESTEIRA_POSTO_ID (opcional) — posto/câmera da esteira (padrão: o primeiro posto cadastrado)
+- ESTEIRA_PAUSA_VERDE_MS (padrão 1500), ESTEIRA_ESPERA_PESO_MS (8000), ESTEIRA_ESPERA_FOTO_MS (8000)
 - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (opcionais) — sem elas, são geradas e guardadas no banco
 
 Quer publicar no Git?

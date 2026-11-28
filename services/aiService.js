@@ -227,18 +227,43 @@ function extrairJpeg(buffer) {
  * como "não verificada" em vez de um resultado inventado.
  * @returns {Promise<{confere: boolean, confianca: number, observacao: string}|null>}
  */
-async function verificarImagemProduto(imagePath, produto) {
+const SITUACOES_IMAGEM = ['ok', 'item_diferente', 'nao_reconhecido', 'defeito'];
+
+/**
+ * @param {string} imagePath
+ * @param {object} produto          produto que a etiqueta da caixa diz conter
+ * @param {Array}  outrosProdutos   demais produtos cadastrados ({ nome, sku }),
+ *                                  para o modelo saber o que é "peça cadastrada"
+ * @returns {Promise<{confere, situacao, confianca, observacao, item_identificado}|null>}
+ *   situacao: 'ok' | 'item_diferente' (outra peça cadastrada) |
+ *             'nao_reconhecido' (peça fora do cadastro) | 'defeito' (quebrada/danificada)
+ */
+async function verificarImagemProduto(imagePath, produto, outrosProdutos = []) {
   if (!process.env.OPENAI_API_KEY || !imagePath || !produto) return null;
   try {
     const base64 = fs.readFileSync(imagePath).toString('base64');
     const ext = path.extname(imagePath).slice(1).replace('jpg', 'jpeg') || 'jpeg';
-    const prompt = `Você confere caixas num posto de embalagem industrial.
+    const catalogo = outrosProdutos
+      .filter((p) => p.sku !== produto.sku)
+      .slice(0, 40)
+      .map((p) => `- ${p.nome} (${p.sku})`)
+      .join('\n') || '- (nenhum outro)';
+    const prompt = `Você confere caixas num posto de embalagem industrial (esteira com câmera por cima).
 A etiqueta (QR Code) desta caixa diz que o conteúdo é:
 - Produto: ${produto.nome}
 - SKU: ${produto.sku || 'não informado'}
 - Categoria: ${produto.categoria || 'não informada'}
-Olhe a imagem e diga se o item visível é compatível com esse produto. Ignore a etiqueta em si.
-Responda APENAS com JSON válido: {"confere": true, "confianca": 85.5, "observacao": "descrição breve"}`;
+Outros produtos cadastrados na fábrica:
+${catalogo}
+
+Olhe as peças visíveis (ignore a etiqueta e a caixa) e classifique em UMA situação:
+- "ok": são peças do produto da etiqueta, inteiras.
+- "item_diferente": são peças de OUTRO produto da lista acima.
+- "nao_reconhecido": peças que não correspondem a nenhum produto cadastrado.
+- "defeito": peças do produto, mas quebradas, trincadas, amassadas ou danificadas.
+Se a imagem não permitir ver as peças, use "ok" com confiança baixa (abaixo de 40).
+Responda APENAS com JSON válido:
+{"situacao": "ok", "confianca": 85.5, "item_identificado": "nome do que você vê", "observacao": "descrição breve"}`;
 
     const resp = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -252,7 +277,7 @@ Responda APENAS com JSON válido: {"confere": true, "confianca": 85.5, "observac
             { type: 'image_url', image_url: { url: `data:image/${ext};base64,${base64}`, detail: 'low' } },
           ],
         }],
-        max_tokens: 200,
+        max_tokens: 250,
       }),
       signal: AbortSignal.timeout(20000),
     });
@@ -263,7 +288,16 @@ Responda APENAS com JSON válido: {"confere": true, "confianca": 85.5, "observac
     const result = JSON.parse(match[0]);
     let confianca = Number(result.confianca) || 0;
     if (confianca > 0 && confianca <= 1) confianca *= 100;
-    return { confere: result.confere === true, confianca, observacao: String(result.observacao || '') };
+    // Aceita também o formato antigo ({"confere": true/false})
+    let situacao = SITUACOES_IMAGEM.includes(result.situacao) ? result.situacao : null;
+    if (!situacao) situacao = result.confere === false ? 'item_diferente' : 'ok';
+    return {
+      confere: situacao === 'ok',
+      situacao,
+      confianca,
+      item_identificado: String(result.item_identificado || ''),
+      observacao: String(result.observacao || ''),
+    };
   } catch (e) {
     console.warn('[IA] Verificação de imagem indisponível:', e.message);
     return null;

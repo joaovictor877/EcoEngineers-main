@@ -7,6 +7,11 @@
   HX711 DT   -> Arduino D2
   HX711 SCK  -> Arduino D3
 
+  LEDs da esteira (cada um com resistor de 220 ohm para o GND):
+  LED verde    -> Arduino D5
+  LED laranja  -> Arduino D6
+  LED vermelho -> Arduino D7
+
   Instale a biblioteca "HX711" (Bogdan Necula) no Arduino IDE:
   Sketch > Include Library > Manage Libraries > procure por HX711.
 
@@ -24,8 +29,12 @@
     c<fator>   define o fator manualmente (ex: c-108080)
     s          mostra fator, tara e se ha calibracao salva
     r          apaga a calibracao salva (volta ao fator padrao)
+    Lg Ll Lr L0  acende o LED verde / laranja / vermelho / apaga todos
 
-  O script scripts/bridge-hx711-online.ps1 le as linhas JSON geradas aqui.
+  Na esteira, o script scripts/ponte-balanca-esteira.ps1 (notebook ao lado da
+  maquina) le o peso daqui, manda para o servidor e devolve o LED com "L".
+  Se ele parar de mandar "L" por 3 s, o LED vermelho pisca (sem conexao).
+  O script scripts/bridge-hx711-online.ps1 tambem le as linhas JSON geradas aqui.
 */
 
 #include "HX711.h"
@@ -51,10 +60,23 @@ bool calibrationSaved = false;
 HX711 scale;
 
 unsigned long lastReadMs = 0;
-const unsigned long READ_INTERVAL_MS = 350;
+const unsigned long READ_INTERVAL_MS = 100;
+
+// LEDs da esteira
+const byte LED_VERDE = 5;
+const byte LED_LARANJA = 6;
+const byte LED_VERMELHO = 7;
+const unsigned long LED_SEM_COMANDO_MS = 3000;
+char ledAtual = '0';                 // 'g' verde, 'l' laranja, 'r' vermelho, '0' apagado
+unsigned long ultimoComandoLed = 0;  // 0 = nunca recebeu (uso sem esteira: nao pisca)
+bool piscaAceso = false;
 
 void setup() {
   Serial.begin(57600);
+  pinMode(LED_VERDE, OUTPUT);
+  pinMode(LED_LARANJA, OUTPUT);
+  pinMode(LED_VERMELHO, OUTPUT);
+  aplicarLed('0');
   scale.begin(HX711_DOUT_PIN, HX711_SCK_PIN);
 
   loadCalibration();
@@ -76,6 +98,7 @@ void setup() {
 
 void loop() {
   handleSerialCommands();
+  atualizarLedSemConexao();
 
   if (millis() - lastReadMs < READ_INTERVAL_MS) return;
   lastReadMs = millis();
@@ -87,12 +110,32 @@ void loop() {
     return;
   }
 
-  float kg = scale.get_units(8);
-  if (kg < 0.02 && kg > -0.02) kg = 0.0;
+  float kg = scale.get_units(4);
+  if (kg < 0.005 && kg > -0.005) kg = 0.0;
 
   Serial.print("{\"peso\":");
   Serial.print(kg, 3);
   Serial.println(",\"unidade\":\"kg\",\"dispositivo\":\"Arduino UNO HX711\"}");
+}
+
+void aplicarLed(char cor) {
+  ledAtual = cor;
+  digitalWrite(LED_VERDE, cor == 'g' ? HIGH : LOW);
+  digitalWrite(LED_LARANJA, cor == 'l' ? HIGH : LOW);
+  digitalWrite(LED_VERMELHO, cor == 'r' ? HIGH : LOW);
+}
+
+// A ponte manda o LED a cada ~0,4 s. Se parar (notebook ou internet caiu),
+// pisca o vermelho para avisar quem esta na esteira.
+void atualizarLedSemConexao() {
+  if (ultimoComandoLed == 0 || millis() - ultimoComandoLed < LED_SEM_COMANDO_MS) return;
+  static unsigned long ultimoPisca = 0;
+  if (millis() - ultimoPisca < 500) return;
+  ultimoPisca = millis();
+  piscaAceso = !piscaAceso;
+  digitalWrite(LED_VERDE, LOW);
+  digitalWrite(LED_LARANJA, LOW);
+  digitalWrite(LED_VERMELHO, piscaAceso ? HIGH : LOW);
 }
 
 void loadCalibration() {
@@ -138,6 +181,21 @@ void handleSerialCommands() {
   if (command.length() == 0) return;
 
   char cmd = command.charAt(0);
+
+  // LED da esteira: Lg / Ll / Lr / L0 (responde so quando muda)
+  if (cmd == 'L' && command.length() >= 2) {
+    char cor = command.charAt(1);
+    if (cor != 'g' && cor != 'l' && cor != 'r') cor = '0';
+    bool mudou = cor != ledAtual || (millis() - ultimoComandoLed >= LED_SEM_COMANDO_MS);
+    ultimoComandoLed = millis();
+    aplicarLed(cor);
+    if (mudou) {
+      Serial.print("{\"status\":\"led_ok\",\"led\":\"");
+      Serial.print(cor);
+      Serial.println("\"}");
+    }
+    return;
+  }
 
   // Tara: balanca vazia. Se ja houver calibracao salva, grava a nova tara.
   if (cmd == 't') {

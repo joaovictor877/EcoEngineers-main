@@ -13,6 +13,7 @@ import {
   Camera,
   BarChart3,
   Handshake,
+  Factory,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -38,6 +39,7 @@ interface ValidacaoEvento {
 
 const ALL_NAV = [
   { path: "/",                  label: "Dashboard",             icon: LayoutDashboard },
+  { path: "/esteira",           label: "Esteira",               icon: Factory         },
   { path: "/validation-station",label: "Posto de Validação",    icon: ScanLine        },
   { path: "/cameras",           label: "Câmeras",                icon: Camera          },
   { path: "/register-waste",    label: "Registrar Material",    icon: FileInput       },

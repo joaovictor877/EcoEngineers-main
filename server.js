@@ -342,12 +342,14 @@ const validationRoutes = require('./routes/validationRoutes')(dbQuery, dbClient,
 const productRoutes    = require('./routes/productRoutes')(dbQuery, dbClient, io, authMiddleware);
 const analysisRoutes   = require('./routes/analysisRoutes')(dbQuery, dbClient, io, authMiddleware);
 const clientRoutes     = require('./routes/clientRoutes')(dbQuery, dbClient, io, authMiddleware);
+const esteiraRoutes    = require('./routes/esteiraRoutes')(dbQuery, dbClient, io, authMiddleware);
 app.use('/api/hardware',   hardwareRoutes);
 app.use('/api/cameras',    cameraRoutes);
 app.use('/api/validacoes', validationRoutes);
 app.use('/api',             productRoutes);
 app.use('/api/analise',    analysisRoutes);
 app.use('/api',             clientRoutes);
+app.use('/api/esteira',     esteiraRoutes);
 
 // Web Push — alerta de caixa reprovada no celular do gestor, mesmo com o app fechado.
 const notificationService = require('./services/notificationService');

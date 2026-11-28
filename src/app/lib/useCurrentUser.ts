@@ -34,10 +34,10 @@ export function useCurrentUser(): CurrentUser | null {
 export function canAccess(role: UserRole | undefined, path: string): boolean {
   if (!role) return false;
   if (role === 'admin') return true;
-  const operadorRoutes = ['/', '/register-waste', '/tracking', '/validation-station', '/cameras'];
+  const operadorRoutes = ['/', '/esteira', '/register-waste', '/tracking', '/validation-station', '/cameras'];
   // /materials agora é a Análise do Processo (só leitura de taxas/projeções,
   // sem cadastro) — faz sentido para o gestor acompanhar.
-  const gestorRoutes   = ['/', '/tracking', '/clientes', '/reports', '/materials'];
+  const gestorRoutes   = ['/', '/esteira', '/tracking', '/clientes', '/reports', '/materials'];
   if (role === 'operador') return operadorRoutes.includes(path);
   if (role === 'gestor')   return gestorRoutes.includes(path);
   return false;

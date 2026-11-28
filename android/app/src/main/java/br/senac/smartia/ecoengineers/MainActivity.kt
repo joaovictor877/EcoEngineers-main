@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val destino = intent?.getStringExtra(EXTRA_ROTA) ?: "/tracking"
+        val destino = intent?.getStringExtra(EXTRA_ROTA) ?: "/esteira"
         webView.loadUrl(BuildConfig.SERVER_URL + destino)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

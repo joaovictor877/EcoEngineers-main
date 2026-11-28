@@ -150,3 +150,150 @@ Camera Mibo (RTSP) -> notebook na mesma rede -> bridge-camera-online.ps1 -> serv
 4. Se a camera estiver na **mesma rede do servidor** (ex: testando local, ou uma VPS na
    mesma rede), escolha o modo "Mesma rede do servidor" ao cadastrar — nesse caso o
    proprio backend acessa o RTSP direto, sem precisar da ponte.
+
+## 6. Esteira: ESP32 do motor + ESP32 da balanca
+
+A esteira de inspeção usa **duas placas ESP32** que conversam com o servidor por HTTP(S)
+(polling), sem MQTT:
+
+```text
+Sensor de presença + motor -> ESP32 do motor   --Wi-Fi/HTTP--> Servidor <--Wi-Fi/HTTP-- ESP32 da balança <- HX711 + LEDs
+                                                                  |
+                                                       câmera (foto) + ChatGPT
+```
+
+| Placa | Sketch | O que faz |
+|---|---|---|
+| ESP32 do motor | `esteira_motor_esp32/esteira_motor_esp32.ino` | liga/para o motor da esteira; o sensor de presença para a esteira **na hora** quando a caixa chega na balança |
+| ESP32 da balança | `esteira_balanca_esp32/esteira_balanca_esp32.ino` | lê o peso (HX711), avisa se está estável e acende o LED verde, laranja ou vermelho que o servidor mandar |
+
+### Fluxo
+
+1. A esteira anda. A caixa chega na balança e o **sensor de presença para o motor localmente**
+   (não espera a rede).
+2. O ESP32 do motor avisa o servidor (`caixa=1`). O servidor espera o peso **estável** do ESP32 da
+   balança, tira a **foto** pela câmera e manda para o **ChatGPT** analisar.
+3. Resultado:
+   - **LED verde**: caixa aprovada, a esteira **volta a andar sozinha** (o servidor manda um `seq` novo).
+   - **LED laranja / vermelho**: a esteira **fica parada** até alguém tirar a caixa da balança e
+     apertar **Retomar** na página **Esteira** do site/app.
+4. Depois de voltar a andar, o sensor só "rearma" quando fica livre por ~400 ms (a caixa saiu da
+   balança), para a mesma caixa não parar a esteira de novo.
+
+### Ligação - ESP32 do motor
+
+Ponte H (L298N / L293D / BTS7960). Alimente o motor por fonte própria e **una o GND** da fonte,
+do driver e do ESP32.
+
+| Driver | ESP32 | Observação |
+|---|---|---|
+| ENA (PWM) | GPIO25 | L298N: tire o jumper do ENA. BTS7960: ligue em R_EN e L_EN |
+| IN1 | GPIO26 | BTS7960: RPWM |
+| IN2 | GPIO27 | BTS7960: LPWM |
+| GND | GND | GND comum |
+| OUT1 / OUT2 | motor | |
+
+| Sensor IR de obstáculo | ESP32 |
+|---|---|
+| VCC | 3V3 |
+| GND | GND |
+| OUT | GPIO32 (ativo em LOW, `INPUT_PULLUP`) |
+
+Constantes no topo do sketch: `VELOCIDADE` (0-255), `SENTIDO_DIRETO`, `PWM_FREQ_HZ`,
+`SENSOR_ATIVO_LOW`, `DEBOUNCE_MS` (50), `REARME_MS` (400), `FAILSAFE_MS` (3000).
+Para usar um **módulo de relé** simples no lugar da ponte H: `USAR_RELE = true`, relé no `PIN_RELE`
+(GPIO23) e `RELE_ATIVO_HIGH = false` se o módulo for ativo em LOW (a maioria é).
+
+### Ligação - ESP32 da balança
+
+| De | Para | Observação |
+|---|---|---|
+| HX711 VCC | 3V3 | |
+| HX711 GND | GND | |
+| HX711 DT | GPIO16 | |
+| HX711 SCK | GPIO4 | |
+| LED verde (+) | GPIO25 | resistor de 220 Ω em série, (-) no GND |
+| LED laranja (+) | GPIO26 | resistor de 220 Ω em série, (-) no GND |
+| LED vermelho (+) | GPIO27 | resistor de 220 Ω em série, (-) no GND |
+
+Célula de carga -> HX711: vermelho E+ | preto E- | branco A- | verde A+.
+
+### O que editar nos dois sketches
+
+```cpp
+const char* WIFI_SSID        = "SUA_REDE";
+const char* WIFI_PASSWORD    = "SUA_SENHA";
+const char* BASE_URL         = "https://ecoengineers.azurewebsites.net";  // ou "http://192.168.0.10:4000" em teste local
+const char* HARDWARE_API_KEY = "SUA_HARDWARE_API_KEY";                    // a mesma do backend
+```
+
+Com `https://` a placa usa TLS sem conferir o certificado (`setInsecure`); com `http://` usa conexão simples.
+
+### Protocolo (referência)
+
+| Placa | Requisição (header `x-api-key`) | Resposta |
+|---|---|---|
+| Motor (~300 ms) | `GET /api/esteira/dispositivo/motor?rodando=0\|1&sensor=0\|1&caixa=0\|1&seq=<último seq aplicado>` | `{"cmd":"andar"\|"parar","seq":123,"ligada":true,"estado":"andando"}` |
+| Balança (~400 ms) | `GET /api/esteira/dispositivo/balanca?peso=1.234&estavel=0\|1` | `{"led":"apagado"\|"verde"\|"laranja"\|"vermelho","tarar_seq":5}` |
+
+- `caixa=1` enquanto a placa parou por causa de uma caixa e ainda não recebeu um `seq` novo.
+- `seq` é o último seq que a placa aplicou (`-1` logo depois de ligar, antes da primeira resposta).
+  O servidor só considera `caixa=1` se o `seq` bater com a ordem atual dele.
+- O motor só liga com `cmd="andar"` **e um `seq` novo**. `tarar_seq` diferente do anterior faz a
+  balança tarar (botão de tara no site).
+
+### Segurança (failsafe)
+
+- **Ao ligar a placa do motor**, a primeira resposta só guarda o `seq`: o motor **não** liga sozinho
+  depois de uma queda de energia. O site mostra a esteira parada e o operador aperta **Retomar**.
+- **Sem resposta do servidor por 3 s** (ou sem Wi-Fi), o motor para e só volta com um `seq` novo
+  (Retomar).
+- O sensor é lido numa tarefa própria, então para o motor mesmo que a requisição HTTP esteja demorando.
+- **ESP32 da balança sem contato com o servidor por 3 s**: o LED vermelho pisca devagar (~1 Hz)
+  até a conexão voltar.
+
+### Calibrar a balança da esteira (Serial Monitor, 115200 baud)
+
+1. Abra o Serial Monitor em **115200 baud**, final de linha "Nova linha".
+2. Balança vazia -> envie `t` (tara).
+3. Coloque um peso conhecido de **1 kg** no centro -> envie `k1`.
+   A placa calcula o fator e **grava na memória** (NVS), junto com a tara.
+4. Confira a leitura e tire o peso.
+
+Outros comandos: `c-108080` define o fator na mão · `s` mostra fator, tara e se há calibração
+salva · `r` apaga a calibração (volta ao fator padrão -108080 e faz a tara). Sem calibração salva,
+a placa usa o fator padrão e faz a tara ao ligar (ligue com a balança vazia).
+
+### Bibliotecas e placa
+
+1. **File > Preferences > Additional boards manager URLs**:
+   `https://espressif.github.io/arduino-esp32/package_esp32_index.json`, depois
+   **Tools > Board > Boards Manager** > instale **esp32** (Espressif). Placa: **ESP32 Dev Module**.
+2. **Library Manager**: instale **HX711 Arduino Library** (Bogdan Necula) e **ArduinoJson**
+   (Benoit Blanchon, v7).
+3. Se também estiver instalada a biblioteca **HX711** do **Rob Tillaart**, **remova** no Library
+   Manager: ela tem o mesmo `HX711.h` e conflita com a do Bogdan Necula (erro de compilação).
+
+### 6.1 Opção: balança no Arduino UNO (sem ESP32 da balança)
+
+Se a balança já está no **Arduino UNO com HX711 calibrado**, dá para usá-lo no lugar do ESP32 da
+balança. O UNO não tem Wi-Fi, então ele fica ligado por USB no **notebook ao lado da esteira** (o
+mesmo que faz a ponte da câmera Mibo) e um script faz o papel do ESP32:
+
+```text
+Célula de carga -> HX711 -> Arduino UNO --USB--> ponte-balanca-esteira.bat (notebook) --Wi-Fi/internet--> servidor
+                                  ^-- LEDs verde/laranja/vermelho comandados pela ponte (Lg / Ll / Lr / L0)
+```
+
+1. Ligue os LEDs no UNO, cada um com resistor de 220 Ω para o GND: **verde → D5**, **laranja → D6**,
+   **vermelho → D7** (a balança continua em DT → D2 e SCK → D3).
+2. Grave `hardware/arduino_hx711_weight` no UNO. **A calibração não se perde**: o upload não apaga a
+   EEPROM. Confira no Serial Monitor (57600) com `s` → `"calibrada":true`.
+3. Feche o Serial Monitor e dê dois cliques em **`scripts\ponte-balanca-esteira.bat`** (na primeira vez
+   ele pede o endereço do site e a `HARDWARE_API_KEY`, igual ao `iniciar-balanca.bat`).
+4. Na página **Esteira**, o card da balança fica "online" e mostra o peso.
+
+O script manda o peso ~2,5 vezes por segundo, calcula se está estável (4 leituras dentro de 10 g),
+repassa o LED que o servidor mandar e faz a tara quando alguém aperta "Zerar balança". Se o notebook
+ou a internet cair, o UNO **pisca o LED vermelho**. Não rode o `iniciar-balanca.bat` ao mesmo tempo
+(a porta USB só aceita um programa).

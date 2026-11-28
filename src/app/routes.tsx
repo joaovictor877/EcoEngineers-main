@@ -10,6 +10,7 @@ import { ProcessAnalysis } from "./pages/process-analysis";
 import { Reports } from "./pages/reports";
 import { Settings } from "./pages/settings";
 import { Clients } from "./pages/clients";
+import { Esteira } from "./pages/esteira";
 import { Layout } from "./components/layout";
 import { canAccess, useCurrentUser } from "./lib/useCurrentUser";
 
@@ -47,6 +48,10 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, Component: Dashboard },
+      {
+        path: "esteira",
+        Component: () => <RequireRole path="/esteira"><Esteira /></RequireRole>,
+      },
       {
         path: "validation-station",
         Component: () => <RequireRole path="/validation-station"><ValidationStation /></RequireRole>,
