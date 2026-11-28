@@ -289,7 +289,6 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
   // Confiabilidade da pesagem
   if (calibrada === false) {
     if (CALIBRACAO_OBRIGATORIA) motivos.push(`Balança sem calibração válida nos últimos ${CALIBRACAO_VALIDADE_DIAS} dias.`);
-    else avisos.push(`Balança sem calibração válida nos últimos ${CALIBRACAO_VALIDADE_DIAS} dias.`);
   }
   if (input.origemPeso === 'manual') avisos.push('Peso digitado manualmente (não veio da balança).');
 

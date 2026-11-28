@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import {
-  Camera, Save, Wifi, RefreshCw, CheckCircle, DollarSign, TrendingDown, X, Upload,
+  Camera, Save, RefreshCw, CheckCircle, DollarSign, TrendingDown, X, Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import api, { API_URL } from "../lib/api";
 import { socket } from "../lib/socket";
-import { FastCameraPreview, normalizeCameraBase } from "../components/camera-preview";
+import { CameraLivePreview, CameraPushPreview } from "../components/camera-preview";
 
 interface Material {
   id: number;
@@ -14,6 +14,12 @@ interface Material {
   unit: string;
   valor_unitario_kg: number;
   custo_reaproveitamento_kg: number;
+}
+
+interface CameraCadastrada {
+  id: number;
+  nome: string;
+  modo_conexao: "pull" | "push";
 }
 
 export function RegisterWaste() {
@@ -32,11 +38,10 @@ export function RegisterWaste() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pesoLive, setPesoLive] = useState(false);
 
-  const [cameraUrl, setCameraUrl] = useState(
-    import.meta.env.VITE_CAMERA_URL || "https://camera.joaovictor.app.br"
-  );
-  const [cameraActive, setCameraActive] = useState(false);
-  const [cameraSession, setCameraSession] = useState(0);
+  // Câmera cadastrada na tela Câmeras (ex.: a Mibo) — não se digita URL aqui.
+  const [cameras, setCameras] = useState<CameraCadastrada[]>([]);
+  const [cameraId, setCameraId] = useState("");
+  const [cameraAoVivo, setCameraAoVivo] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
 
   // Foto de evidência: ou um arquivo escolhido manualmente (fotoFile), ou o
@@ -88,6 +93,12 @@ export function RegisterWaste() {
     };
   }, []);
 
+  useEffect(() => {
+    api.get<CameraCadastrada[]>("/api/cameras")
+      .then((r) => { setCameras(r.data); if (r.data[0]) setCameraId(String(r.data[0].id)); })
+      .catch(() => toast.error("Falha ao carregar as câmeras cadastradas"));
+  }, []);
+
   // Load materials list
   useEffect(() => {
     api.get<Material[]>("/api/materials")
@@ -95,14 +106,7 @@ export function RegisterWaste() {
       .catch(() => toast.error("Falha ao carregar lista de materiais"));
   }, []);
 
-  const conectarCamera = () => {
-    const normalizedUrl = normalizeCameraBase(cameraUrl);
-    if (!normalizedUrl) { toast.error("Informe a URL da câmera"); return; }
-    setCameraUrl(normalizedUrl);
-    setCameraActive(true);
-    setCameraSession((session) => session + 1);
-    toast.success("📷 Câmera IP conectada!");
-  };
+  const cameraAtual = cameras.find((c) => String(c.id) === cameraId) || null;
 
   const limparFoto = () => {
     setFotoFile(null);
@@ -111,17 +115,17 @@ export function RegisterWaste() {
   };
 
   const capturarFoto = async () => {
-    if (!cameraUrl.trim()) { toast.error("Configure a URL da câmera primeiro"); return; }
+    if (!cameraAtual) { toast.error("Cadastre a câmera na tela Câmeras primeiro"); return; }
     setIsCapturing(true);
     toast.info("📸 Capturando foto...");
     try {
-      const { data } = await api.post<{ imagem_url: string }>("/api/cameras/snapshot", { camera_url: cameraUrl });
+      const { data } = await api.post<{ imagem_url: string }>("/api/cameras/snapshot", { camera_id: cameraAtual.id });
       setFotoFile(null);
       setFotoServerUrl(data.imagem_url);
       setFotoPreview(`${API_URL}${data.imagem_url}`);
       toast.success("Foto capturada e anexada como evidência.");
     } catch (error: any) {
-      toast.error(getApiErrorMessage(error, "Falha ao capturar foto da câmera. Verifique a URL."));
+      toast.error(getApiErrorMessage(error, "Falha ao capturar foto da câmera."));
     } finally {
       setIsCapturing(false);
     }
@@ -208,7 +212,7 @@ export function RegisterWaste() {
               <h3 className="font-semibold text-[#424242] flex items-center gap-2 text-sm">
                 <Camera className="w-4 h-4 text-[#2E7D32]" /> Foto do Material
               </h3>
-              {cameraActive && (
+              {cameraAtual && cameraAoVivo && !fotoPreview && (
                 <span className="flex items-center gap-1 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
                   <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" /> AO VIVO
                 </span>
@@ -227,37 +231,33 @@ export function RegisterWaste() {
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </>
-              ) : cameraActive ? (
-                <FastCameraPreview
-                  key={`${cameraUrl}-${cameraSession}`}
-                  cameraUrl={cameraUrl}
-                  onStatusChange={() => {}}
-                />
+              ) : cameraAtual ? (
+                cameraAtual.modo_conexao === "push" ? (
+                  <CameraPushPreview key={cameraAtual.id} cameraId={cameraAtual.id} onStatusChange={(st) => setCameraAoVivo(st === "ativa")} />
+                ) : (
+                  <CameraLivePreview key={cameraAtual.id} cameraId={cameraAtual.id} onStatusChange={(st) => setCameraAoVivo(st === "ativa")} />
+                )
               ) : (
                 <div className="text-center text-gray-500 p-6">
                   <Camera className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">Nenhuma foto anexada</p>
-                  <p className="text-xs mt-1 opacity-60">Conecte a câmera ou envie uma imagem</p>
+                  <p className="text-sm">Nenhuma câmera cadastrada</p>
+                  <p className="text-xs mt-1 opacity-60">Cadastre a Mibo na tela Câmeras ou envie uma imagem</p>
                 </div>
               )}
             </div>
             <div className="p-4 space-y-2">
-              <input
-                type="text"
-                value={cameraUrl}
-                onChange={(e) => setCameraUrl(e.target.value)}
-                placeholder="https://camera.joaovictor.app.br"
-                className="w-full text-sm px-3 py-2 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none transition-all"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={conectarCamera} className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1">
-                  <Wifi className="w-3.5 h-3.5" /> Conectar
-                </button>
-                <button type="button" onClick={capturarFoto} disabled={isCapturing} className="bg-[#F5F5F5] hover:bg-[#E0E0E0] text-[#424242] py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1 disabled:opacity-50">
-                  {isCapturing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-                  Capturar
-                </button>
-              </div>
+              {cameras.length > 1 && (
+                <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="w-full text-sm px-3 py-2 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none">
+                  {cameras.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
+                </select>
+              )}
+              {cameraAtual && cameras.length === 1 && (
+                <p className="text-xs text-[#717182]">{cameraAtual.nome} · {cameraAtual.modo_conexao === "push" ? "ponte local" : "acesso direto"}</p>
+              )}
+              <button type="button" onClick={capturarFoto} disabled={isCapturing || !cameraAtual} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1 disabled:opacity-50">
+                {isCapturing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                Capturar foto da câmera
+              </button>
               <label className="w-full cursor-pointer bg-[#F5F5F5] hover:bg-[#E8F5E9] text-[#424242] py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 text-sm border border-dashed border-gray-300 hover:border-[#2E7D32]">
                 <Upload className="w-4 h-4" /> Enviar Imagem
                 <input type="file" accept="image/*" className="hidden" onChange={handleUploadImagem} />

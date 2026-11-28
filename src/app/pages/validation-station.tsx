@@ -301,12 +301,12 @@ export function ValidationStation() {
         <button onClick={conectarHardware} className="bg-[#66BB6A] hover:bg-[#4CAF50] text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
           <Wifi className="w-4 h-4" /> Conectar ESP32 + Arduino
         </button>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${calibracaoValida ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
-          <Scale className="w-3.5 h-3.5" />
-          {calibracaoValida
-            ? `Balança calibrada em ${new Date(ultimaCalibracao!.criado_em).toLocaleDateString("pt-BR")} (erro ${Number(ultimaCalibracao!.erro_percentual).toFixed(2)}%)`
-            : `Balança sem calibração válida (últimos ${CALIBRACAO_VALIDADE_DIAS} dias)`}
-        </span>
+        {calibracaoValida && (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-50 text-green-700">
+            <Scale className="w-3.5 h-3.5" />
+            {`Balança calibrada em ${new Date(ultimaCalibracao!.criado_em).toLocaleDateString("pt-BR")} (erro ${Number(ultimaCalibracao!.erro_percentual).toFixed(2)}%)`}
+          </span>
+        )}
         {postoAtual?.linha && postoAtual?.codigo && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono bg-white border border-gray-100 text-[#424242]" title="Tópico MQTT deste posto">
             <Radio className="w-3.5 h-3.5 text-[#2E7D32]" /> {postoAtual.linha}/{postoAtual.codigo}/validacao

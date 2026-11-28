@@ -76,7 +76,7 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
       // 530/52x = túnel da câmera (Cloudflare) fora do ar; demais = câmera fora de alcance.
       const cameraFora = /HTTP 5(2\d|30)|fetch failed|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|timeout|inacessivel/i.test(err.message);
       if (cameraFora) {
-        return res.status(502).json({ error: 'Câmera inacessível: confira se a câmera e o túnel (camera.joaovictor.app.br) estão ligados.' });
+        return res.status(502).json({ error: 'Câmera inacessível: confira se a câmera e a ponte da câmera estão ligadas.' });
       }
       return res.status(500).json({ error: 'Falha ao processar validação: ' + err.message });
     }

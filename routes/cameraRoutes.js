@@ -7,6 +7,7 @@ const path    = require('path');
 const multer  = require('multer');
 const { spawnMjpegBridge } = require('../services/ffmpegService');
 const { capturarFrameCamera } = require('../services/aiService');
+const { capturarFotoDaCamera } = require('../services/validationEngine');
 const { getUploadsDir } = require('../services/uploadDir');
 
 const uploadsDir = getUploadsDir();
@@ -138,12 +139,18 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
   // ─────────────────────────────────────────────────────────
   // POST /api/cameras/snapshot — captura só a foto (sem IA), usado pelo
   // Registro de Resíduos como evidência fotográfica manual.
-  // Body: { camera_url }
+  // Body: { camera_id } (câmera cadastrada) ou { camera_url }
   // ─────────────────────────────────────────────────────────
   router.post('/snapshot', authMiddleware, async (req, res) => {
     const { camera_url } = req.body;
-    if (!camera_url) return res.status(400).json({ error: 'camera_url é obrigatória' });
+    const cameraId = req.body.camera_id ? parseInt(req.body.camera_id, 10) : null;
+    if (!cameraId && !camera_url) return res.status(400).json({ error: 'Escolha a câmera' });
     try {
+      if (cameraId) {
+        const foto = await capturarFotoDaCamera(dbQuery, cameraId);
+        if (!foto) return res.status(502).json({ error: 'A câmera não mandou foto recente. Confira se a ponte da câmera (bridge-camera-online) está rodando no PC ao lado da Mibo.' });
+        return res.json({ imagem_url: `/uploads/${foto.filename}` });
+      }
       const file = await capturarFrameCamera(camera_url);
       return res.json({ imagem_url: `/uploads/${file.filename}` });
     } catch (err) {
