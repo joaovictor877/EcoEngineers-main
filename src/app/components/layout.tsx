@@ -14,6 +14,7 @@ import {
   BarChart3,
   Handshake,
   Factory,
+  UsersRound,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -37,7 +38,7 @@ interface ValidacaoEvento {
   volumes_total?: number | null;
 }
 
-const ALL_NAV = [
+export const ALL_NAV = [
   { path: "/",                  label: "Dashboard",             icon: LayoutDashboard },
   { path: "/esteira",           label: "Esteira",               icon: Factory         },
   { path: "/validation-station",label: "Posto de Validação",    icon: ScanLine        },
@@ -48,6 +49,7 @@ const ALL_NAV = [
   { path: "/products",          label: "Cadastros",             icon: Tags            },
   { path: "/materials",         label: "Análise do Processo",   icon: BarChart3       },
   { path: "/reports",           label: "Relatórios",            icon: FileText        },
+  { path: "/usuarios",          label: "Usuários",              icon: UsersRound      },
   { path: "/settings",          label: "Configurações",         icon: Settings        },
 ];
 

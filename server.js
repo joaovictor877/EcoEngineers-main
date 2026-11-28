@@ -142,7 +142,10 @@ app.get('/api/health', async (req, res) => {
 });
 
 // Register
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', authMiddleware, async (req, res) => {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Só o administrador cadastra usuários (aba Usuários).' });
+  }
   try {
     const { name, email, password } = req.body;
     if (!name || !email || !password) {
@@ -184,6 +187,13 @@ app.post('/api/login', async (req, res) => {
         code: 'WRONG_PASSWORD',
       });
     }
+    if (user.ativo !== undefined && user.ativo !== null && Number(user.ativo) === 0) {
+      return res.status(403).json({
+        error: 'Seu acesso está desativado. Fale com o administrador.',
+        code: 'USER_DISABLED',
+      });
+    }
+    dbQuery('UPDATE users SET ultimo_acesso = NOW() WHERE id = $1', [user.id]).catch(() => {});
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role, nome: user.name, cargo: user.cargo || '', setor: user.setor || '' },
       jwtSecret,
@@ -343,6 +353,7 @@ const productRoutes    = require('./routes/productRoutes')(dbQuery, dbClient, io
 const analysisRoutes   = require('./routes/analysisRoutes')(dbQuery, dbClient, io, authMiddleware);
 const clientRoutes     = require('./routes/clientRoutes')(dbQuery, dbClient, io, authMiddleware);
 const esteiraRoutes    = require('./routes/esteiraRoutes')(dbQuery, dbClient, io, authMiddleware);
+const userRoutes       = require('./routes/userRoutes')(dbQuery, dbClient, io, authMiddleware);
 app.use('/api/hardware',   hardwareRoutes);
 app.use('/api/cameras',    cameraRoutes);
 app.use('/api/validacoes', validationRoutes);
@@ -350,6 +361,7 @@ app.use('/api',             productRoutes);
 app.use('/api/analise',    analysisRoutes);
 app.use('/api',             clientRoutes);
 app.use('/api/esteira',     esteiraRoutes);
+app.use('/api/usuarios',    userRoutes);
 
 // Web Push — alerta de caixa reprovada no celular do gestor, mesmo com o app fechado.
 const notificationService = require('./services/notificationService');
