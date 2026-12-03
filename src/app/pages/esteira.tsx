@@ -524,6 +524,14 @@ export function Esteira() {
                       aria-label={st.label}
                       title={st.label}
                     />
+                    {c.imagem_url && (
+                      <CaixaThumb
+                        key={c.imagem_url}
+                        url={c.imagem_url}
+                        alt={`Foto da caixa ${c.produto_nome ?? c.id}`}
+                        className="w-10 h-10 object-cover rounded-md border border-gray-200"
+                      />
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium text-[#424242] truncate">{c.produto_nome || "Produto não identificado"}</p>
                       {(destino || c.motivo_divergencia) && (

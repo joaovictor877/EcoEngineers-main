@@ -4,7 +4,7 @@ import {
   ScanLine, CheckCircle2, XCircle, AlertTriangle, Truck, CheckCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import api from "../lib/api";
+import api, { API_URL } from "../lib/api";
 import { socket } from "../lib/socket";
 import { PushButton } from "../components/notification-settings";
 
@@ -14,6 +14,7 @@ interface Validacao {
   motivo_divergencia: string | null;
   peso_medido: number | string | null; // DECIMAL do MySQL chega como texto ("1.696")
   qrcode_lido: string | null;
+  imagem_url?: string | null;
   produto_nome: string | null;
   produto_sku: string | null;
   criado_em: string;
@@ -46,6 +47,23 @@ interface Residuo {
   custo_reaproveitamento: number;
   valor_economizado: number;
   criado_em: string;
+}
+
+// Miniatura da foto tirada na conferência; clique abre a foto inteira.
+function FotoCaixa({ url, alt }: { url?: string | null; alt: string }) {
+  const [erro, setErro] = useState(false);
+  if (!url || erro) return <span className="text-sm text-[#717182]">—</span>;
+  return (
+    <a href={`${API_URL}${url}`} target="_blank" rel="noreferrer" title="Abrir a foto">
+      <img
+        src={`${API_URL}${url}`}
+        alt={alt}
+        loading="lazy"
+        className="w-14 h-14 object-cover rounded-lg border border-gray-200 hover:ring-2 hover:ring-[#2E7D32]"
+        onError={() => setErro(true)}
+      />
+    </a>
+  );
 }
 
 const getStatusColor = (status: string) => {
@@ -305,6 +323,7 @@ export function TrackingMaterial() {
                 <thead className="bg-[#F5F5F5]">
                   <tr>
                     <th className="px-6 py-4 text-left text-sm font-semibold text-[#424242]">ID</th>
+                    <th className="px-6 py-4 text-left text-sm font-semibold text-[#424242]">Foto</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold text-[#424242]">Produto</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold text-[#424242]">QR Lido</th>
                     <th className="px-6 py-4 text-left text-sm font-semibold text-[#424242]">Peso (kg)</th>
@@ -325,7 +344,7 @@ export function TrackingMaterial() {
                     ))
                   ) : validacoes.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-12 text-[#717182]">
+                      <td colSpan={9} className="text-center py-12 text-[#717182]">
                         Nenhuma validação registrada ainda. Use a página "Posto de Validação" para começar.
                       </td>
                     </tr>
@@ -335,6 +354,7 @@ export function TrackingMaterial() {
                       return (
                       <tr key={v.id} className={`transition-colors ${problemaAberto ? "bg-red-50 hover:bg-red-100/70" : "hover:bg-[#F5F5F5]/50"}`}>
                         <td className="px-6 py-4"><span className="font-mono text-sm text-[#717182]">#{String(v.id).padStart(4, "0")}</span></td>
+                        <td className="px-6 py-4"><FotoCaixa url={v.imagem_url} alt={`Foto da validação #${v.id}`} /></td>
                         <td className="px-6 py-4">
                           <p className="text-sm font-semibold text-[#424242]">{v.produto_nome || "—"}</p>
                           {v.produto_sku && <p className="text-xs text-[#717182]">{v.produto_sku}</p>}
