@@ -12,8 +12,15 @@
   LED laranja  -> Arduino D6
   LED vermelho -> Arduino D7
 
-  Instale a biblioteca "HX711" (Bogdan Necula) no Arduino IDE:
-  Sketch > Include Library > Manage Libraries > procure por HX711.
+  Display LCD 16x2 com modulo I2C (opcional; sem ele o resto funciona igual):
+  LCD GND -> GND | LCD VCC -> 5V | LCD SDA -> A4 | LCD SCL -> A5
+  O endereco (0x27 ou 0x3F) e descoberto sozinho ao ligar.
+  Se aparecerem so quadradinhos ou nada, gire o potenciometro azul (contraste).
+  Mostra o peso na 1a linha e o resultado da caixa na 2a:
+    OK - LIBERADA / DIVERGENCIA / ERRO GRAVE / SEM CONEXAO / AGUARDANDO CAIXA
+
+  Bibliotecas (Sketch > Include Library > Manage Libraries):
+    "HX711" (Bogdan Necula) e "LiquidCrystal I2C" (Frank de Brabander).
 
   Calibracao (o jeito facil e rodar scripts/calibrar-balanca.ps1, que faz
   estes passos por voce):
@@ -39,6 +46,8 @@
 
 #include "HX711.h"
 #include <EEPROM.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
 
 const byte HX711_DOUT_PIN = 2;
 const byte HX711_SCK_PIN = 3;
@@ -71,12 +80,24 @@ char ledAtual = '0';                 // 'g' verde, 'l' laranja, 'r' vermelho, '0
 unsigned long ultimoComandoLed = 0;  // 0 = nunca recebeu (uso sem esteira: nao pisca)
 bool piscaAceso = false;
 
+// Display LCD 16x2 I2C
+LiquidCrystal_I2C* lcd = nullptr;     // nullptr = display nao encontrado
+char lcdLinha1[17] = "";
+char lcdLinha2[17] = "";
+unsigned long lcdUltimaAtualizacao = 0;
+const unsigned long LCD_INTERVALO_MS = 250;
+float pesoAtual = 0.0;
+bool pesoOk = false;                  // false = HX711 sem resposta
+const char* avisoTemporario = nullptr; // ex.: "Balanca zerada" por alguns segundos
+unsigned long avisoAte = 0;
+
 void setup() {
   Serial.begin(57600);
   pinMode(LED_VERDE, OUTPUT);
   pinMode(LED_LARANJA, OUTPUT);
   pinMode(LED_VERMELHO, OUTPUT);
   aplicarLed('0');
+  iniciarDisplay();
   scale.begin(HX711_DOUT_PIN, HX711_SCK_PIN);
 
   loadCalibration();
@@ -99,6 +120,7 @@ void setup() {
 void loop() {
   handleSerialCommands();
   atualizarLedSemConexao();
+  atualizarDisplay();
 
   if (millis() - lastReadMs < READ_INTERVAL_MS) return;
   lastReadMs = millis();
@@ -106,12 +128,15 @@ void loop() {
   // O HX711 entrega ~10 leituras por segundo: espera a proxima em vez de
   // desistir no instante em que ela ainda nao esta pronta.
   if (!scale.wait_ready_timeout(1000)) {
+    pesoOk = false;
     Serial.println("{\"error\":\"hx711_not_ready\"}");
     return;
   }
 
   float kg = scale.get_units(4);
   if (kg < 0.005 && kg > -0.005) kg = 0.0;
+  pesoAtual = kg;
+  pesoOk = true;
 
   Serial.print("{\"peso\":");
   Serial.print(kg, 3);
@@ -136,6 +161,76 @@ void atualizarLedSemConexao() {
   digitalWrite(LED_VERDE, LOW);
   digitalWrite(LED_LARANJA, LOW);
   digitalWrite(LED_VERMELHO, piscaAceso ? HIGH : LOW);
+}
+
+// ── Display LCD ─────────────────────────────────────────────
+
+bool existeNoI2C(byte endereco) {
+  Wire.beginTransmission(endereco);
+  return Wire.endTransmission() == 0;
+}
+
+void iniciarDisplay() {
+  Wire.begin();
+  byte endereco = 0;
+  if (existeNoI2C(0x27)) endereco = 0x27;
+  else if (existeNoI2C(0x3F)) endereco = 0x3F;
+  else {
+    for (byte a = 0x20; a <= 0x3F && !endereco; a++) if (existeNoI2C(a)) endereco = a;
+  }
+  if (!endereco) return;  // sem display: segue normal
+  lcd = new LiquidCrystal_I2C(endereco, 16, 2);
+  lcd->init();
+  lcd->backlight();
+  lcd->setCursor(0, 0);
+  lcd->print("EcoEngineers");
+  lcd->setCursor(0, 1);
+  lcd->print("Ligando balanca");
+}
+
+void mostrarAviso(const char* texto) {
+  avisoTemporario = texto;
+  avisoAte = millis() + 2000;
+  lcdUltimaAtualizacao = 0;  // atualiza ja
+}
+
+// Escreve so as linhas que mudaram (evita piscar).
+void escreverLinha(byte linha, const char* texto, char* anterior) {
+  char buf[17];
+  snprintf(buf, sizeof(buf), "%-16s", texto);
+  if (strcmp(buf, anterior) == 0) return;
+  strcpy(anterior, buf);
+  lcd->setCursor(0, linha);
+  lcd->print(buf);
+}
+
+void atualizarDisplay() {
+  if (!lcd) return;
+  if (millis() - lcdUltimaAtualizacao < LCD_INTERVALO_MS) return;
+  lcdUltimaAtualizacao = millis();
+
+  char l1[17];
+  if (pesoOk) {
+    char num[10];
+    dtostrf(pesoAtual, 7, 3, num);
+    for (char* c = num; *c; c++) if (*c == '.') *c = ',';
+    snprintf(l1, sizeof(l1), "Peso:%s kg", num);
+  } else {
+    snprintf(l1, sizeof(l1), "Balanca s/ sinal");
+  }
+
+  const char* l2;
+  bool semConexao = ultimoComandoLed != 0 && millis() - ultimoComandoLed >= LED_SEM_COMANDO_MS;
+  if (avisoTemporario && millis() < avisoAte) l2 = avisoTemporario;
+  else if (ultimoComandoLed == 0) l2 = calibrationSaved ? "Balanca pronta" : "Sem calibracao";
+  else if (semConexao) l2 = "SEM CONEXAO";
+  else if (ledAtual == 'g') l2 = "OK - LIBERADA";
+  else if (ledAtual == 'l') l2 = "DIVERGENCIA";
+  else if (ledAtual == 'r') l2 = "ERRO GRAVE";
+  else l2 = "Aguardando caixa";
+
+  escreverLinha(0, l1, lcdLinha1);
+  escreverLinha(1, l2, lcdLinha2);
 }
 
 void loadCalibration() {
@@ -201,6 +296,7 @@ void handleSerialCommands() {
   if (cmd == 't') {
     scale.tare(20);
     if (calibrationSaved) saveCalibration();
+    mostrarAviso("Balanca zerada");
     printStatus("tare_ok");
     return;
   }
@@ -225,6 +321,7 @@ void handleSerialCommands() {
     calibrationFactor = bruto / massaKg;
     scale.set_scale(calibrationFactor);
     saveCalibration();
+    mostrarAviso("Calibrada!");
     printStatus("calibration_ok");
     return;
   }

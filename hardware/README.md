@@ -202,7 +202,7 @@ do driver e do ESP32.
 Constantes no topo do sketch: `VELOCIDADE` (0-255), `SENTIDO_DIRETO`, `PWM_FREQ_HZ`,
 `SENSOR_ATIVO_LOW`, `DEBOUNCE_MS` (50), `REARME_MS` (400), `FAILSAFE_MS` (3000).
 Para usar um **módulo de relé** simples no lugar da ponte H: `USAR_RELE = true`, relé no `PIN_RELE`
-(GPIO23) e `RELE_ATIVO_HIGH = false` se o módulo for ativo em LOW (a maioria é).
+(GPIO33) e `RELE_ATIVO_HIGH = false` se o módulo for ativo em LOW (a maioria é).
 
 ### Ligação - ESP32 da balança
 
@@ -297,3 +297,55 @@ O script manda o peso ~2,5 vezes por segundo, calcula se está estável (4 leitu
 repassa o LED que o servidor mandar e faz a tara quando alguém aperta "Zerar balança". Se o notebook
 ou a internet cair, o UNO **pisca o LED vermelho**. Não rode o `iniciar-balanca.bat` ao mesmo tempo
 (a porta USB só aceita um programa).
+
+### 6.2 Montagem do projeto (material que temos)
+
+É a montagem usada na banca: **um ESP32** para o motor e o **UNO** para a balança, os LEDs e o display.
+
+```text
+                 ┌──────────── LADO DE FORÇA (12 V, fio grosso) ─────────────┐
+Bateria 12V (+) ─┤ fusível 10 A ─ Botão liga/desliga ─ COM do relé           │
+                 │                                       NO do relé ─ motor (vermelho)
+Bateria 12V (−) ─┴──────────────────────────────────────────────── motor (azul)
+                   (luz do botão: terceiro pino no (−) da bateria)
+
+ESP32 (USB no notebook) ── relé:  VIN→VCC | GND→GND | D33 ─[LED vermelho]─ IN
+                           (perna curta do LED no D33, perna longa no IN)
+                        ── sensor de presença: 3V3→VCC | GND→GND | GPIO32→OUT
+
+UNO (USB no notebook) ── HX711: D2 DT | D3 SCK | 5V | GND
+                      ── LEDs (cada um com resistor de 220 Ω até o GND):
+                         verde D5 | amarelo D6 (divergência) | vermelho D7
+                      ── display LCD I2C: 5V | GND | SDA A4 | SCL A5
+```
+
+**Por que o LED no fio do IN.** O módulo de relé é de 5 V e o ESP32 só manda 3,3 V. Ligado direto,
+o relé liga mas não solta (o LED verde do módulo fica fraco e o relé continua preso). O LED em série
+"segura" uns 2 V: quando o ESP32 desliga, não passa corrente e o relé solta. De brinde, ele acende
+junto com o motor. Não precisa de resistor nesse LED. Testado e funcionando. Alternativa: o conversor
+de nível lógico (LV no 3V3, HV no VIN, D33→LV1, HV1→IN), que precisa soldar os pinos.
+
+**Botão liga/desliga (redondo, com luz, 3 pinos).** Fica no (+) da bateria, antes do relé.
+É a chave geral física do motor: desligado, a esteira não anda de jeito nenhum, mesmo que o
+site mande. Serve de parada de emergência.
+
+| Pino do botão | Liga em |
+|---|---|
+| Entrada (geralmente marcado com `+` ou o de cor diferente) | (+) da bateria, depois do fusível |
+| Saída (carga) | COM do relé |
+| Terceiro pino (luz) | (−) da bateria |
+
+Se a luz não acender com 12 V, o botão é de lâmpada 220 V. Nesse caso deixe o terceiro pino
+solto: o botão funciona normal, só não acende.
+
+**Motor de vidro elétrico (Mabuchi 12 V).** Puxa vários amperes e um pico alto na partida. Use a
+**bateria**; a fonte colmeia de 3 A pode desarmar. Nunca ligue fonte e bateria juntas. Andou ao
+contrário: inverta vermelho e azul. Se tiver um diodo 1N4007/1N5408, ligue nos fios do motor, ao
+contrário (faixa no +), para proteger o relé.
+
+**Relé.** Os módulos "Arduino" de 5 V ligam com LOW. O sketch já vem com `USAR_RELE = true` e
+`RELE_ATIVO_HIGH = false`; para desligar, ele solta o pino (vira entrada) e o próprio módulo
+desliga o relé, porque os 3,3 V do ESP32 podem não bastar.
+
+**LEDs.** A perna **maior** é o (+), que vai no pino; a menor vai no resistor de 220 Ω e
+depois no GND. O amarelo faz o papel do "laranja" (divergência).

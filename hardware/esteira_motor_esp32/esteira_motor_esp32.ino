@@ -53,11 +53,16 @@ const int  PWM_FREQ_HZ     = 5000;
 const int  PWM_RESOLUCAO   = 8;      // bits (0-255)
 const int  PWM_CANAL       = 0;      // so usado no core ESP32 2.x
 
-// ── Opcional: rele simples no lugar da ponte H ──
+// ── Rele simples no lugar da ponte H (montagem do projeto: motor de vidro 12 V) ──
 // true = ignora ENA/IN1/IN2 e liga/desliga o motor por um unico pino de rele.
-const bool USAR_RELE       = false;
-#define PIN_RELE 23
-const bool RELE_ATIVO_HIGH = true;   // muitos modulos de rele sao ativos em LOW: use false
+// Ligacao do modulo: VCC -> VIN (5 V do USB) | GND -> GND | IN -> GPIO33 (D33, lado do EN) com um LED vermelho em serie
+// (perna curta no D33, longa no IN): sem ele o rele de 5 V nao solta com os 3,3 V do ESP32.
+const bool USAR_RELE       = true;
+#define PIN_RELE 33
+const bool RELE_ATIVO_HIGH = false;  // a maioria dos modulos de rele "Arduino" liga com LOW
+// Modulo de 5 V ativo em LOW: o ESP32 so chega a 3,3 V no HIGH, o que pode nao
+// desligar o rele. Por isso, para DESLIGAR, o pino vira entrada (solto) e o
+// proprio modulo puxa o IN para 5 V; para LIGAR, o pino vai a LOW.
 
 // ── Sensor de presenca ──
 #define PIN_SENSOR 32
@@ -95,10 +100,22 @@ bool wifiAvisado = false;
 
 // ── Motor ──
 
+void acionarRele(bool ligar) {
+  if (RELE_ATIVO_HIGH) {
+    pinMode(PIN_RELE, OUTPUT);
+    digitalWrite(PIN_RELE, ligar ? HIGH : LOW);
+  } else if (ligar) {
+    digitalWrite(PIN_RELE, LOW);
+    pinMode(PIN_RELE, OUTPUT);
+    digitalWrite(PIN_RELE, LOW);
+  } else {
+    pinMode(PIN_RELE, INPUT);  // solto: o modulo desliga o rele sozinho
+  }
+}
+
 void configurarMotor() {
   if (USAR_RELE) {
-    pinMode(PIN_RELE, OUTPUT);
-    digitalWrite(PIN_RELE, RELE_ATIVO_HIGH ? LOW : HIGH);
+    acionarRele(false);
     return;
   }
   pinMode(PIN_IN1, OUTPUT);
@@ -125,8 +142,7 @@ void escreverPwm(int duty) {
 
 void acionarSaidas(bool ligar) {
   if (USAR_RELE) {
-    bool nivel = ligar ? RELE_ATIVO_HIGH : !RELE_ATIVO_HIGH;
-    digitalWrite(PIN_RELE, nivel ? HIGH : LOW);
+    acionarRele(ligar);
     return;
   }
   if (ligar) {
