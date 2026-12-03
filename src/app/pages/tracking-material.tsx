@@ -12,7 +12,7 @@ interface Validacao {
   id: number;
   resultado: "aprovado" | "reprovado";
   motivo_divergencia: string | null;
-  peso_medido: number | null;
+  peso_medido: number | string | null; // DECIMAL do MySQL chega como texto ("1.696")
   qrcode_lido: string | null;
   produto_nome: string | null;
   produto_sku: string | null;
@@ -343,7 +343,7 @@ export function TrackingMaterial() {
                           )}
                         </td>
                         <td className="px-6 py-4"><span className="font-mono text-xs text-[#717182] break-all">{v.qrcode_lido || "—"}</span></td>
-                        <td className="px-6 py-4"><span className="text-sm font-medium text-[#424242]">{v.peso_medido?.toFixed(3) ?? "—"}</span></td>
+                        <td className="px-6 py-4"><span className="text-sm font-medium text-[#424242]">{v.peso_medido === null || v.peso_medido === undefined || v.peso_medido === "" || isNaN(Number(v.peso_medido)) ? "—" : Number(v.peso_medido).toFixed(3)}</span></td>
                         <td className="px-6 py-4">
                           <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${v.resultado === "aprovado" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>
                             {v.resultado === "aprovado" ? "Aprovado" : "Reprovado"}
