@@ -9,7 +9,7 @@ import { DEMO } from "../lib/demoData";
 import { useEsteira, ESTADO_TEXTO, sevCaixa, type EsteiraState, type CaixaEsteira } from "../lib/esteira";
 import { fotoUrl } from "../lib/painel";
 import { kg, n0, n1, hora, data as fmtData } from "../lib/fmt";
-import { Card, Button, Leds, Stepper, Row, Badge, Empty, ResultadoBadge, type TomBadge } from "../components/smartia/ui";
+import { Card, Button, Leds, Stepper, Row, Badge, Empty, ResultadoBadge, Switch, type TomBadge } from "../components/smartia/ui";
 
 // Tempo entre dois instantes, em texto curto: "2 h 15 min"
 function duracao(de: string, ate?: string | null) {
@@ -58,6 +58,51 @@ function HistoricoTurnos({ demo }: { demo: boolean }) {
           </table>
         </div>
       )}
+    </Card>
+  );
+}
+
+// Simulação da balança: o servidor usa o peso cadastrado de cada caixa (ou um
+// peso errado, quando "próxima caixa com divergência" está armado) e a ponte
+// mostra esse peso na telinha da esteira.
+function SimulacaoBalanca({ sim, onState }: { sim: NonNullable<EsteiraState["simulacao"]>; onState: (s: EsteiraState) => void }) {
+  const [enviando, setEnviando] = useState(false);
+  const mandar = async (campos: Partial<NonNullable<EsteiraState["simulacao"]>>, msg?: string) => {
+    setEnviando(true);
+    try {
+      const r = await api.post<EsteiraState>("/api/esteira/simulacao", campos);
+      onState(r.data);
+      if (msg) toast.success(msg);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error || "Não foi possível mudar a simulação.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <Card title="Simulação da balança" subtitle="Peso de cada caixa vem do cadastro do produto; a telinha mostra o mesmo peso"
+      action={<Badge tone={sim.ativa ? "warn" : "mute"}>{sim.ativa ? "Ligada" : "Desligada"}</Badge>}>
+      <div className="sx-stack" style={{ gap: 14 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 18 }}>
+          <Switch checked={sim.ativa} label="Peso simulado" onChange={(v) => mandar({ ativa: v }, v ? "Simulação ligada" : "Simulação desligada: peso real da balança")} />
+          <Switch checked={sim.ignorarImagem} label="Câmera (IA) não decide" onChange={(v) => mandar({ ignorarImagem: v })} />
+        </div>
+        {sim.divergir ? (
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <Badge tone="warn">A próxima caixa vai dar DIVERGÊNCIA de peso</Badge>
+            <Button size="sm" disabled={enviando} onClick={() => mandar({ divergir: false }, "Divergência cancelada")}>Cancelar</Button>
+          </div>
+        ) : (
+          <button type="button" disabled={enviando} onClick={() => mandar({ divergir: true }, "Próxima caixa vai dar divergência")}
+            className="sx-btn" style={{ minHeight: 56, fontSize: 16, fontWeight: 700, color: "#fff", border: 0, background: "linear-gradient(180deg,#F79009 0%,#DC6803 100%)" }}>
+            <AlertTriangle aria-hidden="true" /> Próxima caixa com DIVERGÊNCIA
+          </button>
+        )}
+        <p className="sx-note" style={{ margin: 0 }}>
+          Ligada, a balança física é ignorada. Sem o botão, a caixa sai com o peso certo (aprova); com o botão, sai com peso fora da tolerância,
+          a esteira para no laranja e espera Retomar. Reiniciar o servidor desliga a simulação.
+        </p>
+      </div>
     </Card>
   );
 }
@@ -223,6 +268,8 @@ export function Esteira() {
           ) : <Empty>Nenhum turno aberto. Ligue a esteira para começar.</Empty>}
         </Card>
       </div>
+
+      {!demo && s?.simulacao && <SimulacaoBalanca sim={s.simulacao} onState={setState} />}
 
       <div className="sx-grid sx-g3">
         <Card title="Motor" action={<Online on={motor.online} />}>

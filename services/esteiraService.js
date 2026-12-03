@@ -63,6 +63,39 @@ function criarEsteira(deps) {
   let ultimoPesoEmitido = 0;
   let carregado = null;
 
+  // Simulação da balança (apresentação / balança com defeito). Fica só na
+  // memória: reiniciar o servidor desliga. Ligada, o peso de cada caixa é o
+  // peso cadastrado do produto da etiqueta (com uma variação pequena), ou um
+  // peso fora da tolerância quando "divergir" estiver armado.
+  const simulacao = { ativa: false, divergir: false, ignorarImagem: false, peso: 0 };
+
+  function setSimulacao(campos = {}) {
+    if (typeof campos.ativa === "boolean") { simulacao.ativa = campos.ativa; if (!campos.ativa) simulacao.divergir = false; }
+    if (typeof campos.divergir === "boolean") simulacao.divergir = campos.divergir;
+    if (typeof campos.ignorarImagem === "boolean") simulacao.ignorarImagem = campos.ignorarImagem;
+    if (simulacao.divergir) simulacao.ativa = true;
+    io.emit("esteira_estado", publico());
+    return publico();
+  }
+
+  function pesoSimulado(produto) {
+    const esperado = produto && produto.peso_esperado_kg != null ? Number(produto.peso_esperado_kg) : 0.25;
+    const tol = produto && produto.tolerancia_kg != null ? Number(produto.tolerancia_kg) : 0.02;
+    let p;
+    if (simulacao.divergir) {
+      p = esperado + Math.max(tol * 3, esperado * 0.3, 0.05);
+      simulacao.divergir = false;
+    } else {
+      const amplitude = Math.min(tol * 0.4, 0.006);
+      p = esperado + (Math.random() * 2 - 1) * amplitude;
+    }
+    p = Math.max(0, Math.round(p * 1000) / 1000);
+    simulacao.peso = p;
+    io.emit("peso_atualizado", { peso: p, dispositivo: "Balança da esteira", origem: "esteira", timestamp: new Date().toISOString() });
+    io.emit("esteira_estado", publico());
+    return p;
+  }
+
   // ── Persistência ──────────────────────────────────────────
 
   async function carregar() {
@@ -116,6 +149,7 @@ function criarEsteira(deps) {
 
   function ordemAndar() {
     ultimaOrdemAndar = agora();
+    simulacao.peso = 0; // caixa saiu da balança
     return { motor_cmd: 'andar', motor_seq: estado.motor_seq + 1 };
   }
 
@@ -222,12 +256,12 @@ function criarEsteira(deps) {
     if (Number.isFinite(p)) {
       leituras.push({ ts: t, peso: p, estavel: !!estavel });
       while (leituras.length && t - leituras[0].ts > 30000) leituras.shift();
-      if (t - ultimoPesoEmitido > 1000) {
+      if (!simulacao.ativa && t - ultimoPesoEmitido > 1000) {
         ultimoPesoEmitido = t;
         io.emit('peso_atualizado', { peso: p, dispositivo: 'Balança da esteira', origem: 'esteira', timestamp: new Date(t).toISOString() });
       }
     }
-    return { led: estado.led, tarar_seq: estado.tarar_seq };
+    return { led: estado.led, tarar_seq: estado.tarar_seq, peso_exibir: simulacao.ativa ? simulacao.peso : null };
   }
 
   // ── Conferência de uma caixa ──────────────────────────────
@@ -258,7 +292,14 @@ function criarEsteira(deps) {
   }
 
   async function conferir(inicio) {
-    const peso = await esperarPesoEstavel(inicio + cfg.assentarMs);
+    const simulando = simulacao.ativa;
+    let peso;
+    if (simulando) {
+      await new Promise((r) => setTimeout(r, cfg.assentarMs));
+      peso = pesoSimulado; // calculado quando o produto da etiqueta for conhecido
+    } else {
+      peso = await esperarPesoEstavel(inicio + cfg.assentarMs);
+    }
     if (estado.estado !== 'conferindo') return; // desligada/pausada no meio
     if (peso === null) {
       await pararComAlerta('vermelho', 'A balança não mandou um peso estável. Confira a balança e a caixa e aperte Retomar.', null);
@@ -276,6 +317,7 @@ function criarEsteira(deps) {
     const v = await executarValidacao({
       file: foto, pesoMedido: peso, origemPeso: 'balanca', origem: 'esteira',
       postoId, usuarioId: null, turnoId: estado.turno_id,
+      ignorarImagem: simulando && simulacao.ignorarImagem,
     });
     // Tempo da caixa: do sensor (início) até a decisão. Só informativo —
     // se falhar, a conferência segue normalmente.
@@ -325,8 +367,14 @@ function criarEsteira(deps) {
       etapa: conferencia ? conferencia.etapa : null,
       dispositivos: {
         motor: { online: online(dispositivos.motor), rodando: dispositivos.motor.rodando, sensor: dispositivos.motor.sensor, visto_em: dispositivos.motor.visto || null },
-        balanca: { online: online(dispositivos.balanca), peso: dispositivos.balanca.peso, estavel: dispositivos.balanca.estavel, visto_em: dispositivos.balanca.visto || null },
+        balanca: {
+          online: online(dispositivos.balanca),
+          peso: simulacao.ativa ? simulacao.peso : dispositivos.balanca.peso,
+          estavel: simulacao.ativa ? true : dispositivos.balanca.estavel,
+          visto_em: dispositivos.balanca.visto || null,
+        },
       },
+      simulacao: { ativa: simulacao.ativa, divergir: simulacao.divergir, ignorarImagem: simulacao.ignorarImagem },
     };
   }
 
@@ -336,7 +384,7 @@ function criarEsteira(deps) {
   }
 
   return {
-    carregar, status, ligar, desligar, pausar, retomar, zerarBalanca,
+    carregar, status, ligar, desligar, pausar, retomar, zerarBalanca, setSimulacao,
     consultaMotor, consultaBalanca,
     // para testes
     _aguardarConferencia: () => (conferencia && conferencia.promessa) || Promise.resolve(),

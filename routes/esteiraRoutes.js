@@ -182,6 +182,19 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
     retomar: () => esteira.retomar(),
     'zerar-balanca': () => esteira.zerarBalanca(),
   };
+  // POST /api/esteira/simulacao { ativa?, divergir?, ignorarImagem? }
+  router.post("/simulacao", authMiddleware, async (req, res) => {
+    try {
+      const b = req.body || {};
+      const pegar = (v) => (typeof v === "boolean" ? v : undefined);
+      esteira.setSimulacao({ ativa: pegar(b.ativa), divergir: pegar(b.divergir), ignorarImagem: pegar(b.ignorarImagem) });
+      res.json(await statusCompleto());
+    } catch (err) {
+      console.error("[Esteira] Erro na simulação:", err.message);
+      res.status(500).json({ error: "Falha ao mudar a simulação" });
+    }
+  });
+
   Object.entries(acoes).forEach(([nome, fn]) => {
     router.post(`/${nome}`, authMiddleware, async (req, res) => {
       try {

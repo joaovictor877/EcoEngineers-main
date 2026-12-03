@@ -8,6 +8,9 @@
 #     e recebe { led, tarar_seq };
 #   - repassa o LED para o UNO (comando Lg / Ll / Lr / L0) e, se pedirem
 #     "Zerar balanca" no site/app, manda a tara (t).
+#   - com a SIMULACAO de peso ligada no site, o servidor devolve peso_exibir e
+#     o script manda esse peso para a telinha (P0.300); desligada, manda Px.
+#     Consulta o servidor mesmo sem leitura da balanca (HX711 sem sinal).
 # Se o script parar ou a internet cair, o UNO pisca o LED vermelho.
 #
 # Uso: clique duas vezes em scripts\ponte-balanca-esteira.bat
@@ -68,6 +71,7 @@ while ($true) {
     $ledAtual = $null
     $proximaConsulta = Get-Date
     $falhasSeguidas = 0
+    $pesoTela = $null
 
     while ($true) {
       # 1) le tudo que o UNO mandou
@@ -85,7 +89,7 @@ while ($true) {
       }
 
       # 2) consulta o servidor no intervalo
-      if ((Get-Date) -lt $proximaConsulta -or $null -eq $ultimoPeso) { continue }
+      if ((Get-Date) -lt $proximaConsulta) { continue }
       $proximaConsulta = (Get-Date).AddMilliseconds($IntervaloMs)
 
       $estavel = 0
@@ -93,10 +97,19 @@ while ($true) {
         $variacao = (($janela | Measure-Object -Maximum).Maximum) - (($janela | Measure-Object -Minimum).Minimum)
         if ($variacao -le $VariacaoEstavelKg) { $estavel = 1 }
       }
-      $pesoTxt = $ultimoPeso.ToString("0.000", $inv)
+      $pesoTxt = if ($null -ne $ultimoPeso) { $ultimoPeso.ToString("0.000", $inv) } else { "" }
 
       try {
         $r = Invoke-RestMethod -Uri "$url`?peso=$pesoTxt&estavel=$estavel" -Headers $headers -TimeoutSec 3
+
+        # Peso simulado (apresentacao): mostra na telinha o peso que o servidor mandar
+        $novoPesoTela = if ($null -ne $r.peso_exibir) { "P" + ([double]$r.peso_exibir).ToString("0.000", $inv) } else { "Px" }
+        if ($novoPesoTela -ne $pesoTela) {
+          $sp.WriteLine($novoPesoTela)
+          if ($novoPesoTela -eq "Px") { Write-Host "Simulacao desligada: telinha volta para a balanca." }
+          else { Write-Host ("Peso simulado na telinha: {0} kg" -f $novoPesoTela.Substring(1)) -ForegroundColor Magenta }
+          $pesoTela = $novoPesoTela
+        }
         $falhasSeguidas = 0
         $cor = if ($codigoLed.ContainsKey([string]$r.led)) { $codigoLed[[string]$r.led] } else { "0" }
         $sp.WriteLine("L$cor")   # repete sempre: mantem o UNO sabendo que ha conexao

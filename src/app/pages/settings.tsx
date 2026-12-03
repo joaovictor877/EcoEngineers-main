@@ -1,10 +1,22 @@
 import { useState } from "react";
 import { NotificationSettings } from "../components/notification-settings";
-import { User, Building, Bell, Shield, Database, Wifi } from "lucide-react";
+import { User, Building, Bell, Shield, Database, Wifi, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
+import { useDemo } from "../lib/demo";
+import { Switch } from "../components/smartia/ui";
+
+// A página é recriada ao ligar/desligar a demonstração; guarda a aba aberta
+let ultimaAba = "profile";
 
 export function Settings() {
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setAba] = useState(ultimaAba);
+  const setActiveTab = (a: string) => { ultimaAba = a; setAba(a); };
+  const { demo, setDemo } = useDemo();
+  const alternarDemo = (v: boolean) => {
+    setDemo(v);
+    if (v) toast.info("Demonstração ligada", { id: "demo", description: "As páginas mostram dados de exemplo. Nada é gravado no banco." });
+    else toast.success("Demonstração desligada: dados reais do banco", { id: "demo" });
+  };
 
   const tabs = [
     { id: "profile", label: "Perfil", icon: User },
@@ -13,6 +25,7 @@ export function Settings() {
     { id: "security", label: "Segurança", icon: Shield },
     { id: "hardware", label: "Hardware", icon: Wifi },
     { id: "data", label: "Dados", icon: Database },
+    { id: "demo", label: "Demonstração", icon: FlaskConical },
   ];
 
   const handleSave = () => {
@@ -47,6 +60,25 @@ export function Settings() {
         {/* Content */}
         <div className="lg:col-span-3">
           <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100">
+            {activeTab === "demo" && (
+              <div>
+                <h2 className="text-xl font-semibold text-[#0F172A] mb-2">Modo demonstração</h2>
+                <p className="text-sm text-[#64748B] mb-6">
+                  Ligado, todas as páginas mostram dados de exemplo para apresentar o sistema. Desligado, voltam os dados reais do banco.
+                </p>
+                <div className="flex items-center justify-between gap-4 p-4 rounded-lg bg-[#F2F5FA]">
+                  <div>
+                    <p className="font-medium text-[#0F172A]">{demo ? "Mostrando dados de exemplo" : "Mostrando dados reais"}</p>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      Com a demonstração ligada nada é gravado no banco: cadastros e alterações são recusados.
+                      Ao recarregar a página ou sair do sistema, ela desliga sozinha.
+                    </p>
+                  </div>
+                  <Switch checked={demo} onChange={alternarDemo} label="Demonstração" />
+                </div>
+              </div>
+            )}
+
             {activeTab === "profile" && (
               <div>
                 <h2 className="text-xl font-semibold text-[#0F172A] mb-6">

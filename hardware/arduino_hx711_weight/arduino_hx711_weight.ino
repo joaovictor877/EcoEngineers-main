@@ -37,6 +37,8 @@
     s          mostra fator, tara e se ha calibracao salva
     r          apaga a calibracao salva (volta ao fator padrao)
     Lg Ll Lr L0  acende o LED verde / laranja / vermelho / apaga todos
+    P<kg>      mostra este peso na telinha (simulacao; ex: P0.300)
+    Px         volta a mostrar o peso da balanca
 
   Na esteira, o script scripts/ponte-balanca-esteira.ps1 (notebook ao lado da
   maquina) le o peso daqui, manda para o servidor e devolve o LED com "L".
@@ -88,6 +90,8 @@ unsigned long lcdUltimaAtualizacao = 0;
 const unsigned long LCD_INTERVALO_MS = 250;
 float pesoAtual = 0.0;
 bool pesoOk = false;                  // false = HX711 sem resposta
+bool pesoForcado = false;            // simulacao: telinha mostra pesoForcadoKg
+float pesoForcadoKg = 0.0;
 const char* avisoTemporario = nullptr; // ex.: "Balanca zerada" por alguns segundos
 unsigned long avisoAte = 0;
 
@@ -121,6 +125,7 @@ void loop() {
   handleSerialCommands();
   atualizarLedSemConexao();
   atualizarDisplay();
+  if (pesoForcado) return;  // simulacao: nao trava esperando o HX711
 
   if (millis() - lastReadMs < READ_INTERVAL_MS) return;
   lastReadMs = millis();
@@ -183,7 +188,7 @@ void iniciarDisplay() {
   lcd->init();
   lcd->backlight();
   lcd->setCursor(0, 0);
-  lcd->print("EcoEngineers");
+  lcd->print("SmartIA");
   lcd->setCursor(0, 1);
   lcd->print("Ligando balanca");
 }
@@ -210,9 +215,9 @@ void atualizarDisplay() {
   lcdUltimaAtualizacao = millis();
 
   char l1[17];
-  if (pesoOk) {
+  if (pesoOk || pesoForcado) {
     char num[10];
-    dtostrf(pesoAtual, 7, 3, num);
+    dtostrf(pesoForcado ? pesoForcadoKg : pesoAtual, 7, 3, num);
     for (char* c = num; *c; c++) if (*c == '.') *c = ',';
     snprintf(l1, sizeof(l1), "Peso:%s kg", num);
   } else {
@@ -289,6 +294,18 @@ void handleSerialCommands() {
       Serial.print(cor);
       Serial.println("\"}");
     }
+    return;
+  }
+
+  // Peso simulado na telinha: P0.300 liga, Px desliga
+  if (cmd == 'P') {
+    if (command.length() < 2 || command.charAt(1) == 'x') {
+      pesoForcado = false;
+    } else {
+      pesoForcadoKg = command.substring(1).toFloat();
+      pesoForcado = true;
+    }
+    lcdUltimaAtualizacao = 0;
     return;
   }
 

@@ -1,7 +1,7 @@
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, FileInput, Route, FileText, Settings, ScanLine, Tags, Camera,
-  BarChart3, Handshake, Factory, UsersRound, Box, Bell, FlaskConical, Wallet,
+  BarChart3, Handshake, Factory, UsersRound, Box, Bell, Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +13,6 @@ import { bipe, getAlertPrefs, notificarSistema } from "../lib/alerts";
 import { DemoProvider, useDemo } from "../lib/demo";
 import { DEMO } from "../lib/demoData";
 import { hojePorExtenso, iniciais } from "../lib/fmt";
-import { Banner, Chip, Switch } from "./smartia/ui";
 
 interface ValidacaoEvento {
   id: number;
@@ -76,7 +75,7 @@ export function Layout() {
 
 function Shell() {
   const user = useCurrentUser();
-  const { demo, setDemo } = useDemo();
+  const { demo } = useDemo();
   const location = useLocation();
   const navigate = useNavigate();
   const [perfil, setPerfil] = useState(false);
@@ -138,15 +137,6 @@ function Shell() {
     };
   }, []);
 
-  const alternarDemo = (v: boolean) => {
-    setDemo(v);
-    if (v) toast.info("Demonstração ligada: dados de exemplo", {
-      id: "demo", duration: 7000,
-      description: "Nada é gravado no banco. Recarregar a página volta para os dados reais.",
-    });
-    else toast.success("Demonstração desligada: dados reais do banco", { id: "demo", duration: 4000 });
-  };
-
   const avisos = demo ? DEMO.notificacoes : retidas;
   const nome = demo ? DEMO.usuario.nome : user?.nome || user?.email || "Usuário";
   const cargo = demo ? DEMO.usuario.cargo : user?.cargo || (user?.role ? ROLE_LABEL[user.role] : "");
@@ -199,10 +189,6 @@ function Shell() {
           </div>
           <div className="sx-top-right">
             <span className="sx-date">{hojePorExtenso()}</span>
-            <span title="Mostra o site com dados de EXEMPLO. Nada é gravado no banco e, ao recarregar ou sair, volta para os dados reais.">
-              <Switch checked={demo} onChange={alternarDemo} label="Demonstração" />
-            </span>
-            {demo && <Chip icon={FlaskConical}>Visual com dados de exemplo</Chip>}
             <button type="button" className="sx-bell" onClick={() => navigate("/tracking")}
               aria-label={avisos ? `${avisos} aviso(s): abrir Validação de Expedição` : "Sem avisos"} title="Avisos">
               <Bell aria-hidden="true" size={19} />
@@ -211,12 +197,6 @@ function Shell() {
           </div>
         </header>
         <div className="sx-page" key={`${location.pathname}-${demo}`}>
-          {demo && (
-            <Banner tone="warn">
-              <b>Modo demonstração ligado.</b> Todos os números e cadastros desta tela são de exemplo, não vêm do banco.
-              Nada do que você fizer aqui é gravado. Ao recarregar a página ou sair, o site volta para os dados reais.
-            </Banner>
-          )}
           <Outlet />
         </div>
       </main>

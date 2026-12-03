@@ -44,6 +44,7 @@ export interface EsteiraState {
   turno: { id: number; iniciado_em: string; caixas: number; verdes: number; laranjas: number; vermelhos: number; duracao_media_ms?: number | null } | null;
   ultima: CaixaEsteira | null;
   ultimas: CaixaEsteira[];
+  simulacao?: { ativa: boolean; divergir: boolean; ignorarImagem: boolean };
 }
 
 export const ESTADO_TEXTO: Record<EstadoEsteira, string> = {

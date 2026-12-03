@@ -235,16 +235,19 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
   const analiseIaId = aiResult ? await salvarAnaliseIA(dbQuery, dbClient, { ...aiResult, imagem_url: imagemUrl }) : null;
   const { etiqueta, produto } = await buscarEtiquetaEProduto(dbQuery, codigoQr);
 
-  const [verificacaoImagem, calibrada] = await Promise.all([
+  const [verificacaoReal, calibrada] = await Promise.all([
     file && produto
       ? listarProdutosAtivos(dbQuery).then((outros) => verificarImagemProduto(file.path, produto, outros))
       : Promise.resolve(null),
     calibracaoValida(dbQuery, posto ? posto.id : null),
   ]);
 
+  // Simulação da esteira: a imagem é guardada, mas não decide o resultado
+  const verificacaoImagem = input.ignorarImagem ? null : verificacaoReal;
   const motivos = [];
   const avisos = [];
-  const pesoMedido = input.pesoMedido;
+  // Peso pode vir como função (simulação): calculado a partir do produto da etiqueta
+  const pesoMedido = typeof input.pesoMedido === "function" ? input.pesoMedido(produto) : input.pesoMedido;
   // Situação de cada fonte do cruzamento: 'ok' | 'falhou' | 'nao_verificado'
   const criterios = { qr: 'ok', peso: 'nao_verificado', imagem: 'nao_verificado' };
 
@@ -282,7 +285,7 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
       item_diferente: `peça de outro produto${verificacaoImagem.item_identificado ? ` (${verificacaoImagem.item_identificado})` : ''}`,
     }[verificacaoImagem.situacao] || 'imagem não confere';
     motivos.push(`Imagem: ${descricao} — esperado "${produto.nome}". ${verificacaoImagem.observacao}`.trim());
-  } else if (!verificacaoImagem && etiqueta) {
+  } else if (!verificacaoImagem && etiqueta && !input.ignorarImagem) {
     avisos.push(file ? 'Imagem não verificada (serviço de visão indisponível).' : 'Validação sem imagem do item.');
   }
 
@@ -312,8 +315,8 @@ async function executarValidacao({ dbQuery, dbClient, io }, input) {
     status_entrega: resultado === 'reprovado' ? 'retido' : 'expedido',
     origem: input.origem || 'web',
     origem_peso: input.origemPeso || 'balanca',
-    imagem_confere: verificacaoImagem ? (verificacaoImagem.confere ? 1 : 0) : null,
-    imagem_confianca: verificacaoImagem ? verificacaoImagem.confianca : null,
+    imagem_confere: verificacaoReal ? (verificacaoReal.confere ? 1 : 0) : null,
+    imagem_confianca: verificacaoReal ? verificacaoReal.confianca : null,
     balanca_calibrada: calibrada === null ? null : (calibrada ? 1 : 0),
     severidade,
     turno_id: input.turnoId || null,
