@@ -46,7 +46,7 @@ async function initPush(dbQuery) {
       await salvarConfig(dbQuery, 'vapid_public_key', publicKey);
       await salvarConfig(dbQuery, 'vapid_private_key', privateKey);
     }
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@ecoengineers.local', publicKey, privateKey);
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@smartia.local', publicKey, privateKey);
     pushReady = true;
     module.exports.vapidPublicKey = publicKey;
     console.log('[Push] Web Push pronto.');

@@ -82,7 +82,7 @@ function Avatar({ u, tamanho = 40 }: { u: Pick<Usuario, "nome" | "perfil" | "ati
       style={{
         width: tamanho, height: tamanho, fontSize: tamanho * 0.36,
         background: u.ativo ? p.claro : "#EEEEEE",
-        color: u.ativo ? p.cor : "#9E9E9E",
+        color: u.ativo ? p.cor : "#94A3B8",
         boxShadow: `inset 0 0 0 2px ${u.ativo ? p.cor : "#BDBDBD"}`,
       }}
       aria-hidden
@@ -106,7 +106,7 @@ function Interruptor({ ligado, onChange, desabilitado, rotulo }: { ligado: boole
     <button
       type="button" role="switch" aria-checked={ligado} aria-label={rotulo} title={desabilitado ? "Você não pode desativar o seu próprio acesso" : rotulo}
       onClick={onChange} disabled={desabilitado}
-      className={`relative w-10 h-6 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D32] focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed ${ligado ? "bg-[#2E7D32]" : "bg-gray-300"}`}
+      className={`relative w-10 h-6 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6BFF] focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed ${ligado ? "bg-[#2F6BFF]" : "bg-gray-300"}`}
     >
       <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${ligado ? "translate-x-4" : ""}`} />
     </button>
@@ -241,21 +241,17 @@ export function Users() {
     }
   };
 
-  const campo = "w-full px-3.5 py-2.5 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:bg-white focus:outline-none text-sm text-[#424242] transition-colors";
+  const campo = "w-full px-3.5 py-2.5 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:bg-white focus:outline-none text-sm text-[#0F172A] transition-colors";
 
   return (
-    <div className="p-4 lg:p-8 max-w-[1400px]">
+    <div className="max-w-[1400px]">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Usuários</h1>
-          <p className="text-[#717182]">Quem entra no sistema e o que cada pessoa consegue ver.</p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-end gap-4 mb-6">
         <div className="flex gap-2">
-          <button onClick={carregar} className="p-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[#717182]" title="Atualizar lista" aria-label="Atualizar lista">
+          <button onClick={carregar} className="p-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-[#64748B]" title="Atualizar lista" aria-label="Atualizar lista">
             <RefreshCw className={`w-4 h-4 ${carregando ? "animate-spin" : ""}`} />
           </button>
-          <button onClick={() => abrirNovo()} className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D32] focus-visible:ring-offset-2">
+          <button onClick={() => abrirNovo()} className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-5 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2F6BFF] focus-visible:ring-offset-2">
             <UserPlus className="w-4 h-4" /> Novo usuário
           </button>
         </div>
@@ -264,8 +260,8 @@ export function Users() {
       {/* Mapa de acesso: os 3 perfis lado a lado com as telas que cada um vê */}
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm mb-8 overflow-hidden" aria-labelledby="mapa-acesso">
         <div className="px-5 lg:px-6 pt-5 pb-4 flex flex-col md:flex-row md:items-baseline justify-between gap-1">
-          <h2 id="mapa-acesso" className="text-lg font-semibold text-[#424242]">Mapa de acesso</h2>
-          <p className="text-sm text-[#717182]">Cada perfil abre só as telas marcadas.</p>
+          <h2 id="mapa-acesso" className="text-lg font-semibold text-[#0F172A]">Mapa de acesso</h2>
+          <p className="text-sm text-[#64748B]">Cada perfil abre só as telas marcadas.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm border-collapse">
@@ -300,8 +296,8 @@ export function Users() {
             <tbody>
               {telas.map((t) => (
                 <tr key={t.path} className="border-t border-gray-100">
-                  <td className="px-5 lg:px-6 py-2.5 text-[#424242]">
-                    <span className="inline-flex items-center gap-2.5"><t.icon className="w-4 h-4 text-[#9E9E9E]" /> {t.label}</span>
+                  <td className="px-5 lg:px-6 py-2.5 text-[#0F172A]">
+                    <span className="inline-flex items-center gap-2.5"><t.icon className="w-4 h-4 text-[#94A3B8]" /> {t.label}</span>
                   </td>
                   {t.acesso.map((ok, i) => (
                     <td key={ORDEM[i]} className="px-3 py-2.5">
@@ -324,31 +320,31 @@ export function Users() {
       {/* Lista de pessoas */}
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden" aria-labelledby="pessoas">
         <div className="px-5 lg:px-6 py-4 flex flex-col lg:flex-row lg:items-center gap-3 border-b border-gray-100">
-          <h2 id="pessoas" className="text-lg font-semibold text-[#424242] lg:mr-auto">
-            Pessoas <span className="text-[#9E9E9E] font-normal">({lista.length} de {usuarios.length})</span>
+          <h2 id="pessoas" className="text-lg font-semibold text-[#0F172A] lg:mr-auto">
+            Pessoas <span className="text-[#94A3B8] font-normal">({lista.length} de {usuarios.length})</span>
           </h2>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E9E9E]" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
             <input
               value={busca} onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar nome, e-mail ou setor"
-              className="w-full lg:w-72 pl-9 pr-3 py-2 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:bg-white focus:outline-none text-sm"
+              className="w-full lg:w-72 pl-9 pr-3 py-2 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:bg-white focus:outline-none text-sm"
               aria-label="Buscar usuário"
             />
           </div>
-          <div className="flex gap-1 bg-[#F5F5F5] rounded-lg p-1 overflow-x-auto" role="group" aria-label="Filtrar por perfil">
+          <div className="flex gap-1 bg-[#F2F5FA] rounded-lg p-1 overflow-x-auto" role="group" aria-label="Filtrar por perfil">
             {(["todos", ...ORDEM] as const).map((r) => (
               <button
                 key={r} onClick={() => setFiltroPerfil(r)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${filtroPerfil === r ? "bg-white text-[#424242] shadow-sm" : "text-[#717182] hover:text-[#424242]"}`}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${filtroPerfil === r ? "bg-white text-[#0F172A] shadow-sm" : "text-[#64748B] hover:text-[#0F172A]"}`}
               >
                 {r === "todos" ? "Todos" : PERFIS[r].nome}
               </button>
             ))}
           </div>
           {inativos > 0 && (
-            <label className="flex items-center gap-2 text-xs text-[#717182] cursor-pointer whitespace-nowrap">
-              <input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} className="accent-[#2E7D32]" />
+            <label className="flex items-center gap-2 text-xs text-[#64748B] cursor-pointer whitespace-nowrap">
+              <input type="checkbox" checked={mostrarInativos} onChange={(e) => setMostrarInativos(e.target.checked)} className="accent-[#2F6BFF]" />
               Mostrar desativados ({inativos})
             </label>
           )}
@@ -365,14 +361,14 @@ export function Users() {
           </div>
         ) : lista.length === 0 ? (
           <div className="px-6 py-14 text-center">
-            <p className="text-[#424242] font-medium">
+            <p className="text-[#0F172A] font-medium">
               {usuarios.length === 0 ? "Ninguém cadastrado ainda." : "Nenhuma pessoa encontrada com esse filtro."}
             </p>
-            <p className="text-sm text-[#717182] mt-1">
+            <p className="text-sm text-[#64748B] mt-1">
               {usuarios.length === 0 ? "Cadastre a equipe para cada um entrar com o próprio e-mail." : "Limpe a busca ou escolha outro perfil."}
             </p>
             {usuarios.length === 0 && (
-              <button onClick={() => abrirNovo()} className="mt-4 bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2">
+              <button onClick={() => abrirNovo()} className="mt-4 bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-4 py-2 rounded-lg text-sm font-medium inline-flex items-center gap-2">
                 <UserPlus className="w-4 h-4" /> Novo usuário
               </button>
             )}
@@ -385,37 +381,37 @@ export function Users() {
                 <li key={u.id} className={`px-5 lg:px-6 py-4 grid grid-cols-[auto_1fr_auto] lg:grid-cols-[auto_minmax(0,2.2fr)_minmax(0,1.4fr)_minmax(0,1.3fr)_minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-2 ${u.ativo ? "" : "bg-gray-50/70"}`}>
                   <Avatar u={u} />
                   <div className="min-w-0">
-                    <p className={`font-semibold truncate ${u.ativo ? "text-[#424242]" : "text-[#9E9E9E]"}`}>
-                      {u.nome} {souEu && <span className="ml-1 text-xs font-medium text-[#2E7D32] bg-[#E8F5E9] px-1.5 py-0.5 rounded">você</span>}
+                    <p className={`font-semibold truncate ${u.ativo ? "text-[#0F172A]" : "text-[#94A3B8]"}`}>
+                      {u.nome} {souEu && <span className="ml-1 text-xs font-medium text-[#2F6BFF] bg-[#EAF1FF] px-1.5 py-0.5 rounded">você</span>}
                     </p>
-                    <p className="text-sm text-[#717182] truncate">{u.email}</p>
+                    <p className="text-sm text-[#64748B] truncate">{u.email}</p>
                   </div>
                   <div className="lg:hidden col-start-3 row-start-1">
                     <Interruptor ligado={u.ativo} onChange={() => alternarAtivo(u)} desabilitado={souEu} rotulo={u.ativo ? `Desativar ${u.nome}` : `Reativar ${u.nome}`} />
                   </div>
                   <div className="col-span-3 lg:col-span-1 flex flex-wrap items-center gap-2">
                     <PerfilTag perfil={u.perfil} />
-                    {!u.ativo && <span className="text-xs font-medium text-[#9E9E9E] border border-gray-200 px-2 py-0.5 rounded-full">desativado</span>}
+                    {!u.ativo && <span className="text-xs font-medium text-[#94A3B8] border border-gray-200 px-2 py-0.5 rounded-full">desativado</span>}
                   </div>
                   <div className="hidden lg:block min-w-0 text-sm">
-                    <p className="text-[#424242] truncate">{u.cargo || <span className="text-[#BDBDBD]">sem cargo</span>}</p>
-                    <p className="text-[#717182] truncate text-xs">{u.setor || "sem setor"}</p>
+                    <p className="text-[#0F172A] truncate">{u.cargo || <span className="text-[#BDBDBD]">sem cargo</span>}</p>
+                    <p className="text-[#64748B] truncate text-xs">{u.setor || "sem setor"}</p>
                   </div>
                   <div className="hidden lg:block text-sm">
-                    <p className="text-[#424242]">{quando(u.ultimo_acesso)}</p>
-                    <p className="text-xs text-[#717182]">{u.validacoes} {u.validacoes === 1 ? "validação" : "validações"}</p>
+                    <p className="text-[#0F172A]">{quando(u.ultimo_acesso)}</p>
+                    <p className="text-xs text-[#64748B]">{u.validacoes} {u.validacoes === 1 ? "validação" : "validações"}</p>
                   </div>
                   <div className="hidden lg:block">
                     <Interruptor ligado={u.ativo} onChange={() => alternarAtivo(u)} desabilitado={souEu} rotulo={u.ativo ? `Desativar ${u.nome}` : `Reativar ${u.nome}`} />
                   </div>
                   <div className="col-span-3 lg:col-span-1 flex items-center gap-1 justify-end">
-                    <button onClick={() => abrirEdicao(u)} className="p-2 rounded-lg hover:bg-gray-100 text-[#717182] hover:text-[#424242]" title="Editar" aria-label={`Editar ${u.nome}`}>
+                    <button onClick={() => abrirEdicao(u)} className="p-2 rounded-lg hover:bg-gray-100 text-[#64748B] hover:text-[#0F172A]" title="Editar" aria-label={`Editar ${u.nome}`}>
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button onClick={() => { setSenhaDe(u); setNovaSenha(gerarSenha()); }} className="p-2 rounded-lg hover:bg-gray-100 text-[#717182] hover:text-[#424242]" title="Redefinir senha" aria-label={`Redefinir senha de ${u.nome}`}>
+                    <button onClick={() => { setSenhaDe(u); setNovaSenha(gerarSenha()); }} className="p-2 rounded-lg hover:bg-gray-100 text-[#64748B] hover:text-[#0F172A]" title="Redefinir senha" aria-label={`Redefinir senha de ${u.nome}`}>
                       <KeyRound className="w-4 h-4" />
                     </button>
-                    <button onClick={() => setRemoverQuem(u)} disabled={souEu} className="p-2 rounded-lg hover:bg-red-50 text-[#717182] hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed" title={souEu ? "Você não pode remover o seu próprio usuário" : "Remover"} aria-label={`Remover ${u.nome}`}>
+                    <button onClick={() => setRemoverQuem(u)} disabled={souEu} className="p-2 rounded-lg hover:bg-red-50 text-[#64748B] hover:text-red-600 disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed" title={souEu ? "Você não pode remover o seu próprio usuário" : "Remover"} aria-label={`Remover ${u.nome}`}>
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -434,36 +430,36 @@ export function Users() {
             <div className="flex items-center gap-3 px-6 pt-6 pb-4">
               <Avatar u={{ nome: form.nome || "?", perfil: form.perfil, ativo: true }} tamanho={44} />
               <div className="mr-auto min-w-0">
-                <h2 id="titulo-form" className="text-lg font-bold text-[#424242] truncate">{editando ? `Editar ${editando.nome}` : "Novo usuário"}</h2>
-                <p className="text-sm text-[#717182]">{editando ? "Mude os dados ou o perfil de acesso." : "A pessoa entra com este e-mail e a senha abaixo."}</p>
+                <h2 id="titulo-form" className="text-lg font-bold text-[#0F172A] truncate">{editando ? `Editar ${editando.nome}` : "Novo usuário"}</h2>
+                <p className="text-sm text-[#64748B]">{editando ? "Mude os dados ou o perfil de acesso." : "A pessoa entra com este e-mail e a senha abaixo."}</p>
               </div>
               <button type="button" onClick={() => setModalAberto(false)} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Fechar">
-                <X className="w-5 h-5 text-[#717182]" />
+                <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
 
             <div className="px-6 pb-6 space-y-5">
               <div className="grid sm:grid-cols-2 gap-4">
                 <label className="block sm:col-span-2">
-                  <span className="block text-sm font-medium text-[#424242] mb-1.5">Nome completo</span>
+                  <span className="block text-sm font-medium text-[#0F172A] mb-1.5">Nome completo</span>
                   <input className={campo} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} required autoFocus placeholder="Maria Souza" />
                 </label>
                 <label className="block sm:col-span-2">
-                  <span className="block text-sm font-medium text-[#424242] mb-1.5">E-mail de acesso</span>
-                  <input className={campo} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="maria@ecoengineers.com" />
+                  <span className="block text-sm font-medium text-[#0F172A] mb-1.5">E-mail de acesso</span>
+                  <input className={campo} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required placeholder="maria@smartia.com" />
                 </label>
                 <label className="block">
-                  <span className="block text-sm font-medium text-[#424242] mb-1.5">Cargo</span>
+                  <span className="block text-sm font-medium text-[#0F172A] mb-1.5">Cargo</span>
                   <input className={campo} value={form.cargo} onChange={(e) => setForm({ ...form, cargo: e.target.value })} placeholder="Operadora de esteira" />
                 </label>
                 <label className="block">
-                  <span className="block text-sm font-medium text-[#424242] mb-1.5">Setor</span>
+                  <span className="block text-sm font-medium text-[#0F172A] mb-1.5">Setor</span>
                   <input className={campo} value={form.setor} onChange={(e) => setForm({ ...form, setor: e.target.value })} placeholder="Expedição" />
                 </label>
               </div>
 
               <fieldset>
-                <legend className="block text-sm font-medium text-[#424242] mb-2">Perfil de acesso</legend>
+                <legend className="block text-sm font-medium text-[#0F172A] mb-2">Perfil de acesso</legend>
                 <div className="grid sm:grid-cols-3 gap-2">
                   {ORDEM.map((r) => {
                     const p = PERFIS[r];
@@ -478,43 +474,43 @@ export function Users() {
                       >
                         <input type="radio" name="perfil" value={r} checked={sel} disabled={bloqueado} onChange={() => setForm({ ...form, perfil: r })} className="sr-only" />
                         <p.Icon className="w-5 h-5 mb-1.5" style={{ color: p.cor }} />
-                        <span className="block text-sm font-semibold" style={{ color: sel ? p.cor : "#424242" }}>{p.nome}</span>
-                        <span className="block text-xs text-[#717182]">{qtd} de {ALL_NAV.length} telas</span>
+                        <span className="block text-sm font-semibold" style={{ color: sel ? p.cor : "#0F172A" }}>{p.nome}</span>
+                        <span className="block text-xs text-[#64748B]">{qtd} de {ALL_NAV.length} telas</span>
                         {sel && <Check className="w-4 h-4 absolute top-3 right-3" style={{ color: p.cor }} strokeWidth={3} />}
                       </label>
                     );
                   })}
                 </div>
-                <p className="text-xs text-[#717182] mt-2">{PERFIS[form.perfil].resumo}</p>
+                <p className="text-xs text-[#64748B] mt-2">{PERFIS[form.perfil].resumo}</p>
               </fieldset>
 
               {!editando && (
                 <label className="block">
-                  <span className="block text-sm font-medium text-[#424242] mb-1.5">Senha inicial</span>
+                  <span className="block text-sm font-medium text-[#0F172A] mb-1.5">Senha inicial</span>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <input
                         className={`${campo} pr-10 font-mono`} type={verSenha ? "text" : "password"} value={form.senha}
                         onChange={(e) => setForm({ ...form, senha: e.target.value })} required minLength={6}
                       />
-                      <button type="button" onClick={() => setVerSenha((v) => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9E9E9E] hover:text-[#424242]" aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}>
+                      <button type="button" onClick={() => setVerSenha((v) => !v)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#0F172A]" aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}>
                         {verSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                    <button type="button" onClick={() => { setForm({ ...form, senha: gerarSenha() }); setVerSenha(true); }} className="px-3 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm text-[#424242] inline-flex items-center gap-1.5" title="Gerar outra senha">
+                    <button type="button" onClick={() => { setForm({ ...form, senha: gerarSenha() }); setVerSenha(true); }} className="px-3 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm text-[#0F172A] inline-flex items-center gap-1.5" title="Gerar outra senha">
                       <Wand2 className="w-4 h-4" /> Gerar
                     </button>
                   </div>
-                  <span className="block text-xs text-[#717182] mt-1.5">Ao criar, o e-mail e a senha são copiados para você mandar à pessoa.</span>
+                  <span className="block text-xs text-[#64748B] mt-1.5">Ao criar, o e-mail e a senha são copiados para você mandar à pessoa.</span>
                 </label>
               )}
             </div>
 
             <div className="flex gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/60 rounded-b-2xl">
-              <button type="button" onClick={() => setModalAberto(false)} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-[#424242] hover:bg-gray-50">
+              <button type="button" onClick={() => setModalAberto(false)} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-[#0F172A] hover:bg-gray-50">
                 Cancelar
               </button>
-              <button type="submit" disabled={salvando} className="flex-1 py-2.5 rounded-lg bg-[#2E7D32] hover:bg-[#1B5E20] text-white text-sm font-semibold disabled:opacity-60 inline-flex items-center justify-center gap-2">
+              <button type="submit" disabled={salvando} className="flex-1 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white text-sm font-semibold disabled:opacity-60 inline-flex items-center justify-center gap-2">
                 {salvando && <RefreshCw className="w-4 h-4 animate-spin" />}
                 {editando ? "Salvar alterações" : "Criar usuário"}
               </button>
@@ -531,22 +527,22 @@ export function Users() {
             <div className="flex items-center gap-3 mb-4">
               <Avatar u={senhaDe} />
               <div>
-                <h2 id="titulo-senha" className="text-lg font-bold text-[#424242]">Nova senha para {senhaDe.nome.split(" ")[0]}</h2>
-                <p className="text-sm text-[#717182]">A senha antiga para de funcionar na hora.</p>
+                <h2 id="titulo-senha" className="text-lg font-bold text-[#0F172A]">Nova senha para {senhaDe.nome.split(" ")[0]}</h2>
+                <p className="text-sm text-[#64748B]">A senha antiga para de funcionar na hora.</p>
               </div>
             </div>
             <div className="flex gap-2">
               <input className={`${campo} font-mono`} value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} minLength={6} aria-label="Nova senha" />
               <button type="button" onClick={() => setNovaSenha(gerarSenha())} className="px-3 rounded-lg border border-gray-200 hover:bg-gray-50" title="Gerar outra senha" aria-label="Gerar outra senha">
-                <Wand2 className="w-4 h-4 text-[#424242]" />
+                <Wand2 className="w-4 h-4 text-[#0F172A]" />
               </button>
               <button type="button" onClick={() => { navigator.clipboard?.writeText(novaSenha); toast.success("Senha copiada."); }} className="px-3 rounded-lg border border-gray-200 hover:bg-gray-50" title="Copiar" aria-label="Copiar senha">
-                <Copy className="w-4 h-4 text-[#424242]" />
+                <Copy className="w-4 h-4 text-[#0F172A]" />
               </button>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setSenhaDe(null)} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-[#424242] hover:bg-gray-50">Cancelar</button>
-              <button onClick={redefinirSenha} disabled={salvando || novaSenha.length < 6} className="flex-1 py-2.5 rounded-lg bg-[#2E7D32] hover:bg-[#1B5E20] text-white text-sm font-semibold disabled:opacity-60">
+              <button onClick={() => setSenhaDe(null)} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-[#0F172A] hover:bg-gray-50">Cancelar</button>
+              <button onClick={redefinirSenha} disabled={salvando || novaSenha.length < 6} className="flex-1 py-2.5 rounded-lg bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white text-sm font-semibold disabled:opacity-60">
                 Redefinir senha
               </button>
             </div>
@@ -559,14 +555,14 @@ export function Users() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="titulo-remover">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => !salvando && setRemoverQuem(null)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h2 id="titulo-remover" className="text-lg font-bold text-[#424242]">Remover {removerQuem.nome}?</h2>
-            <p className="text-sm text-[#717182] mt-2">
+            <h2 id="titulo-remover" className="text-lg font-bold text-[#0F172A]">Remover {removerQuem.nome}?</h2>
+            <p className="text-sm text-[#64748B] mt-2">
               O usuário some da lista e não consegue mais entrar. Se a ideia é só bloquear por um tempo, use o botão de ativo e o histórico fica guardado.
             </p>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setRemoverQuem(null)} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-[#424242] hover:bg-gray-50">Cancelar</button>
+              <button onClick={() => setRemoverQuem(null)} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-[#0F172A] hover:bg-gray-50">Cancelar</button>
               {removerQuem.ativo && (
-                <button onClick={() => { alternarAtivo(removerQuem); setRemoverQuem(null); }} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-[#424242] hover:bg-gray-50">Só desativar</button>
+                <button onClick={() => { alternarAtivo(removerQuem); setRemoverQuem(null); }} disabled={salvando} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm font-medium text-[#0F172A] hover:bg-gray-50">Só desativar</button>
               )}
               <button onClick={remover} disabled={salvando} className="flex-1 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-60">Remover</button>
             </div>

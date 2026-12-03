@@ -277,6 +277,12 @@ function criarEsteira(deps) {
       file: foto, pesoMedido: peso, origemPeso: 'balanca', origem: 'esteira',
       postoId, usuarioId: null, turnoId: estado.turno_id,
     });
+    // Tempo da caixa: do sensor (início) até a decisão. Só informativo —
+    // se falhar, a conferência segue normalmente.
+    if (v && v.id) {
+      dbQuery('UPDATE validacoes SET duracao_ms = $1 WHERE id = $2', [Math.round(agora() - inicio), v.id])
+        .catch((e) => console.warn('[Esteira] Não gravou o tempo da caixa:', e.message));
+    }
     if (estado.estado !== 'conferindo') return;
 
     if (v.severidade === 'verde') {

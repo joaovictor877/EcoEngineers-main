@@ -160,7 +160,7 @@ async function capturarFrameCameraOtimizada(cameraUrl) {
   for (const snapshotUrl of snapshotCandidates) {
     try {
       const resp = await fetch(snapshotUrl, {
-        headers: { 'User-Agent': 'EcoEngineers/1.0' },
+        headers: { 'User-Agent': 'SmartIA/1.0' },
         signal: AbortSignal.timeout(8000),
       });
       if (!resp.ok) { lastErr = new Error(`HTTP ${resp.status} from ${snapshotUrl}`); continue; }
@@ -179,7 +179,7 @@ async function capturarFrameCameraOtimizada(cameraUrl) {
 
 async function capturarFrameMjpeg(streamUrl) {
   const resp = await fetch(streamUrl, {
-    headers: { 'User-Agent': 'EcoEngineers/1.0' },
+    headers: { 'User-Agent': 'SmartIA/1.0' },
     signal: AbortSignal.timeout(10000),
   });
 

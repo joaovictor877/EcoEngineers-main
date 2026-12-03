@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 011: gestão de usuários (aba Usuários do admin)
+-- SmartIA — Migration 011: gestão de usuários (aba Usuários do admin)
 --   users.cargo / users.setor  -> já criadas pelo seed-users em alguns bancos
 --   users.ativo                -> desativado não consegue entrar
 --   users.ultimo_acesso        -> atualizado a cada login

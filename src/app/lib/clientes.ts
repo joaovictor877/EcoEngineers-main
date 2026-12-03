@@ -105,7 +105,7 @@ export const STATUS_LOTE: Record<StatusLote, { label: string; cls: string }> = {
 };
 
 export const ESTADO_CAIXA: Record<EstadoCaixa, { label: string; cls: string }> = {
-  aprovada:   { label: "Aprovada",   cls: "bg-[#2E7D32] text-white" },
+  aprovada:   { label: "Aprovada",   cls: "bg-[#2F6BFF] text-white" },
   corrigida:  { label: "Corrigida",  cls: "bg-amber-400 text-white" },
   retida:     { label: "Retida",     cls: "bg-red-500 text-white" },
   descartada: { label: "Descartada", cls: "bg-gray-700 text-white" },

@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS waste_tracking (
 ) ENGINE=InnoDB;
 
 -- ============================================================
--- NOVAS TABELAS — EcoEngineers v2 (IA + Hardware + Câmera)
+-- NOVAS TABELAS — SmartIA v2 (IA + Hardware + Câmera)
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS dispositivos (
@@ -109,8 +109,7 @@ INSERT INTO dispositivos (nome, tipo, status) SELECT 'ESP32 Principal','esp32','
 INSERT INTO dispositivos (nome, tipo, status) SELECT 'Arduino Uno','arduino_uno','desconectado' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM dispositivos WHERE nome='Arduino Uno');
 INSERT INTO dispositivos (nome, tipo, status) SELECT 'Sensor HX711','sensor_peso','desconectado' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM dispositivos WHERE nome='Sensor HX711');
 
--- Câmera padrão
-INSERT INTO cameras (nome, url_stream) SELECT 'Câmera IP 01','http://192.168.1.120:8080' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cameras WHERE nome='Câmera IP 01');
+-- (câmera de exemplo removida: cadastre a câmera real em Câmeras)
 
 -- Seed sample materials
 INSERT INTO materials (name, category, unit)

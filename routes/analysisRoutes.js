@@ -23,7 +23,9 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
            COALESCE(SUM(rr.peso * m.valor_unitario_kg), 0)  AS valor_total_em_risco,
            COALESCE(SUM(rr.prejuizo_descarte), 0)           AS prejuizo_real,
            COALESCE(SUM(rr.valor_economizado), 0)           AS economia_gerada,
-           COALESCE(SUM(rr.custo_reaproveitamento), 0)      AS custo_reaproveitamento
+           COALESCE(SUM(rr.custo_reaproveitamento), 0)      AS custo_reaproveitamento,
+           COALESCE(SUM(rr.peso), 0)                        AS peso_total,
+           COALESCE(SUM(CASE WHEN rr.destino <> 'descarte' THEN rr.peso ELSE 0 END), 0) AS peso_reaproveitado
          FROM registros_residuos rr
          LEFT JOIN materials m ON rr.material_id = m.id`
       );
@@ -49,13 +51,17 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
         const meses = await dbQuery(
           `SELECT DATE_FORMAT(criado_em, '%Y-%m') AS mes,
                   COALESCE(SUM(valor_economizado), 0) AS economia,
-                  COALESCE(SUM(prejuizo_descarte), 0)  AS prejuizo
+                  COALESCE(SUM(prejuizo_descarte), 0)  AS prejuizo,
+                  COALESCE(SUM(custo_reaproveitamento), 0) AS custo,
+                  COALESCE(SUM(peso), 0) AS peso,
+                  COALESCE(SUM(CASE WHEN destino <> 'descarte' THEN peso ELSE 0 END), 0) AS peso_reaproveitado
            FROM registros_residuos
            WHERE criado_em >= DATE_SUB(NOW(), INTERVAL 6 MONTH)
            GROUP BY mes ORDER BY mes`
         );
         projecaoMensal = meses.rows.map((r) => ({
           mes: r.mes, economia: Number(r.economia) || 0, prejuizo: Number(r.prejuizo) || 0,
+          custo: Number(r.custo) || 0, peso: Number(r.peso) || 0, peso_reaproveitado: Number(r.peso_reaproveitado) || 0,
         }));
       } catch (e) {
         console.warn('[Analise] Falha ao calcular projeção mensal:', e.message);
@@ -78,6 +84,8 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
         prejuizo_real: prejuizoReal,
         economia_gerada: economiaGerada,
         custo_reaproveitamento: custoReaproveitamento,
+        peso_total_kg: Number(t.peso_total) || 0,
+        peso_reaproveitado_kg: Number(t.peso_reaproveitado) || 0,
         perda_simulada_sem_processo: perdaSimulada,
         taxa_desperdicio_real: safeRate(prejuizoReal, valorTotalEmRisco),
         taxa_economia_gerada: safeRate(economiaGerada, valorTotalEmRisco),

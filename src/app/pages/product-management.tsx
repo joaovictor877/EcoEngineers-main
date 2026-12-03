@@ -292,29 +292,25 @@ export function ProductManagement() {
   };
 
   return (
-    <div className="p-4 lg:p-8">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Cadastros</h1>
-          <p className="text-[#717182]">Produtos, materiais, etiquetas e postos usados na validação</p>
-        </div>
-        <button onClick={loadAll} className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-[#717182]" title="Atualizar">
+    <div>
+      <div className="flex items-center justify-end mb-6">
+        <button onClick={loadAll} className="p-2 rounded-lg hover:bg-gray-100 transition-colors text-[#64748B]" title="Atualizar">
           <RefreshCw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6 bg-white rounded-xl border border-gray-100 p-1.5 w-fit">
-        <button onClick={() => setTab("produtos")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "produtos" ? "bg-[#2E7D32] text-white" : "text-[#717182] hover:bg-gray-50"}`}>
+        <button onClick={() => setTab("produtos")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "produtos" ? "bg-[#2F6BFF] text-white" : "text-[#64748B] hover:bg-gray-50"}`}>
           <Tags className="w-4 h-4" /> Produtos
         </button>
-        <button onClick={() => setTab("materiais")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "materiais" ? "bg-[#2E7D32] text-white" : "text-[#717182] hover:bg-gray-50"}`}>
+        <button onClick={() => setTab("materiais")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "materiais" ? "bg-[#2F6BFF] text-white" : "text-[#64748B] hover:bg-gray-50"}`}>
           <Package className="w-4 h-4" /> Materiais
         </button>
-        <button onClick={() => setTab("etiquetas")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "etiquetas" ? "bg-[#2E7D32] text-white" : "text-[#717182] hover:bg-gray-50"}`}>
+        <button onClick={() => setTab("etiquetas")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "etiquetas" ? "bg-[#2F6BFF] text-white" : "text-[#64748B] hover:bg-gray-50"}`}>
           <QrCode className="w-4 h-4" /> Etiquetas
         </button>
-        <button onClick={() => setTab("postos")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "postos" ? "bg-[#2E7D32] text-white" : "text-[#717182] hover:bg-gray-50"}`}>
+        <button onClick={() => setTab("postos")} className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === "postos" ? "bg-[#2F6BFF] text-white" : "text-[#64748B] hover:bg-gray-50"}`}>
           <Radio className="w-4 h-4" /> Postos e Linhas
         </button>
       </div>
@@ -324,46 +320,46 @@ export function ProductManagement() {
       {tab === "produtos" && (
         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-[#424242]">Produtos Esperados</h3>
-            <button onClick={openAdd} className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg transition-colors font-medium flex items-center gap-2 text-sm">
+            <h3 className="text-lg font-semibold text-[#0F172A]">Produtos Esperados</h3>
+            <button onClick={openAdd} className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-4 py-2 rounded-lg transition-colors font-medium flex items-center gap-2 text-sm">
               <Plus className="w-4 h-4" /> Novo Produto
             </button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#F5F5F5]">
+              <thead className="bg-[#F2F5FA]">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">SKU</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Nome</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Categoria</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Peso Esperado</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Tolerância</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Valor/caixa</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Ações</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">SKU</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Nome</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Categoria</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Peso Esperado</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Tolerância</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Valor/caixa</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {produtos.length === 0 ? (
-                  <tr><td colSpan={7} className="text-center py-10 text-[#717182]">Nenhum produto cadastrado ainda.</td></tr>
+                  <tr><td colSpan={7} className="text-center py-10 text-[#64748B]">Nenhum produto cadastrado ainda.</td></tr>
                 ) : produtos.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F5F5F5]/50">
-                    <td className="px-4 py-3 font-mono text-xs text-[#717182]">{p.sku}</td>
-                    <td className="px-4 py-3 font-semibold text-[#424242]">{p.nome}</td>
-                    <td className="px-4 py-3 text-[#424242]">{p.categoria || "—"}</td>
-                    <td className="px-4 py-3 text-[#424242]">{Number(p.peso_esperado_kg).toFixed(3)} kg</td>
-                    <td className="px-4 py-3 text-[#424242]">± {Number(p.tolerancia_kg).toFixed(3)} kg</td>
-                    <td className="px-4 py-3 text-[#424242]">
+                  <tr key={p.id} className="hover:bg-[#F2F5FA]/50">
+                    <td className="px-4 py-3 font-mono text-xs text-[#64748B]">{p.sku}</td>
+                    <td className="px-4 py-3 font-semibold text-[#0F172A]">{p.nome}</td>
+                    <td className="px-4 py-3 text-[#0F172A]">{p.categoria || "—"}</td>
+                    <td className="px-4 py-3 text-[#0F172A]">{Number(p.peso_esperado_kg).toFixed(3)} kg</td>
+                    <td className="px-4 py-3 text-[#0F172A]">± {Number(p.tolerancia_kg).toFixed(3)} kg</td>
+                    <td className="px-4 py-3 text-[#0F172A]">
                       {p.valor_unitario !== null && p.valor_unitario !== undefined && p.valor_unitario !== ""
                         ? Number(p.valor_unitario).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
-                        : <span className="text-[#717182]">—</span>}
+                        : <span className="text-[#64748B]">—</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
                         <button onClick={() => openEdit(p)} className="p-2 hover:bg-blue-50 rounded-lg transition-colors group" title="Editar">
-                          <Edit className="w-4 h-4 text-[#717182] group-hover:text-blue-600" />
+                          <Edit className="w-4 h-4 text-[#64748B] group-hover:text-blue-600" />
                         </button>
                         <button onClick={() => handleDelete(p.id, p.nome)} className="p-2 hover:bg-red-50 rounded-lg transition-colors group" title="Remover">
-                          <Trash2 className="w-4 h-4 text-[#717182] group-hover:text-red-600" />
+                          <Trash2 className="w-4 h-4 text-[#64748B] group-hover:text-red-600" />
                         </button>
                       </div>
                     </td>
@@ -379,56 +375,56 @@ export function ProductManagement() {
         <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
           <div className="flex flex-col md:flex-row gap-4 justify-between mb-4">
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#717182]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
               <input
                 type="text" value={materialSearch} onChange={(e) => setMaterialSearch(e.target.value)}
                 placeholder="Buscar por nome ou categoria..."
-                className="w-full pl-9 pr-4 py-2.5 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm"
+                className="w-full pl-9 pr-4 py-2.5 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm"
               />
             </div>
-            <button onClick={openAddMaterial} className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg transition-colors font-medium flex items-center justify-center gap-2 text-sm whitespace-nowrap">
+            <button onClick={openAddMaterial} className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-4 py-2 rounded-lg transition-colors font-medium flex items-center justify-center gap-2 text-sm whitespace-nowrap">
               <Plus className="w-4 h-4" /> Adicionar Material
             </button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#F5F5F5]">
+              <thead className="bg-[#F2F5FA]">
                 <tr>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Nome</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Categoria</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Unidade</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Valor de Mercado</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Custo Reaproveitamento</th>
-                  <th className="px-4 py-3 text-left font-semibold text-[#424242]">Ações</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Nome</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Categoria</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Unidade</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Valor de Mercado</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Custo Reaproveitamento</th>
+                  <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {materialsFiltered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-10 text-[#717182]">
+                    <td colSpan={6} className="text-center py-10 text-[#64748B]">
                       {materialSearch ? "Nenhum material encontrado para a busca." : "Nenhum material cadastrado ainda."}
                     </td>
                   </tr>
                 ) : materialsFiltered.map((m) => (
-                  <tr key={m.id} className="hover:bg-[#F5F5F5]/50">
-                    <td className="px-4 py-3 font-semibold text-[#424242]">{m.name}</td>
+                  <tr key={m.id} className="hover:bg-[#F2F5FA]/50">
+                    <td className="px-4 py-3 font-semibold text-[#0F172A]">{m.name}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${materialCategoryColor(m.category)}`}>
                         {m.category || "—"}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#2E7D32]/10 text-[#2E7D32]">{m.unit || "kg"}</span>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#2F6BFF]/10 text-[#2F6BFF]">{m.unit || "kg"}</span>
                     </td>
-                    <td className="px-4 py-3 text-[#424242]">R$ {Number(m.valor_unitario_kg || 0).toFixed(2)}/kg</td>
-                    <td className="px-4 py-3 text-[#424242]">R$ {Number(m.custo_reaproveitamento_kg || 0).toFixed(2)}/kg</td>
+                    <td className="px-4 py-3 text-[#0F172A]">R$ {Number(m.valor_unitario_kg || 0).toFixed(2)}/kg</td>
+                    <td className="px-4 py-3 text-[#0F172A]">R$ {Number(m.custo_reaproveitamento_kg || 0).toFixed(2)}/kg</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1">
                         <button onClick={() => openEditMaterial(m)} className="p-2 hover:bg-blue-50 rounded-lg transition-colors group" title="Editar">
-                          <Edit className="w-4 h-4 text-[#717182] group-hover:text-blue-600" />
+                          <Edit className="w-4 h-4 text-[#64748B] group-hover:text-blue-600" />
                         </button>
                         <button onClick={() => handleDeleteMaterial(m.id, m.name)} className="p-2 hover:bg-red-50 rounded-lg transition-colors group" title="Remover">
-                          <Trash2 className="w-4 h-4 text-[#717182] group-hover:text-red-600" />
+                          <Trash2 className="w-4 h-4 text-[#64748B] group-hover:text-red-600" />
                         </button>
                       </div>
                     </td>
@@ -444,12 +440,12 @@ export function ProductManagement() {
         <>
           {/* Gerar lote de etiquetas para um cliente */}
           <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-6">
-            <h3 className="text-lg font-semibold text-[#424242] mb-1 flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-[#2E7D32]" /> Gerar Lote de Etiquetas
+            <h3 className="text-lg font-semibold text-[#0F172A] mb-1 flex items-center gap-2">
+              <QrCode className="w-5 h-5 text-[#2F6BFF]" /> Gerar Lote de Etiquetas
             </h3>
-            <p className="text-xs text-[#717182] mb-4">
+            <p className="text-xs text-[#64748B] mb-4">
               Um lote = um envio para um cliente: N caixas de um produto, da mesma safra. Sai uma etiqueta por caixa,
-              com o destino em destaque. O andamento do lote aparece em <Link to="/clientes" className="text-[#2E7D32] underline">Clientes</Link>.
+              com o destino em destaque. O andamento do lote aparece em <Link to="/clientes" className="text-[#2F6BFF] underline">Clientes</Link>.
             </p>
             {clientes.length === 0 && (
               <p className="text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mb-4">
@@ -458,41 +454,41 @@ export function ProductManagement() {
             )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Cliente (destino) *</label>
-                <select value={loteForm.cliente_id} onChange={(e) => setLoteForm((f) => ({ ...f, cliente_id: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm">
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Cliente (destino) *</label>
+                <select value={loteForm.cliente_id} onChange={(e) => setLoteForm((f) => ({ ...f, cliente_id: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm">
                   <option value="">Selecione o cliente</option>
                   {clientes.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Produto *</label>
-                <select value={loteForm.produto_id} onChange={(e) => setLoteForm((f) => ({ ...f, produto_id: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm">
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Produto *</label>
+                <select value={loteForm.produto_id} onChange={(e) => setLoteForm((f) => ({ ...f, produto_id: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm">
                   <option value="">Selecione o produto</option>
                   {produtos.map((p) => <option key={p.id} value={String(p.id)}>{p.sku} — {p.nome}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Quantidade de caixas *</label>
-                <input type="number" min={1} max={500} value={loteForm.quantidade_caixas} onChange={(e) => setLoteForm((f) => ({ ...f, quantidade_caixas: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Quantidade de caixas *</label>
+                <input type="number" min={1} max={500} value={loteForm.quantidade_caixas} onChange={(e) => setLoteForm((f) => ({ ...f, quantidade_caixas: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Safra / lote de produção</label>
-                <input type="text" value={loteForm.safra} onChange={(e) => setLoteForm((f) => ({ ...f, safra: e.target.value }))} placeholder="Ex: OP-2026-118" className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Safra / lote de produção</label>
+                <input type="text" value={loteForm.safra} onChange={(e) => setLoteForm((f) => ({ ...f, safra: e.target.value }))} placeholder="Ex: OP-2026-118" className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Data de produção</label>
-                <input type="date" value={loteForm.data_producao} onChange={(e) => setLoteForm((f) => ({ ...f, data_producao: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Data de produção</label>
+                <input type="date" value={loteForm.data_producao} onChange={(e) => setLoteForm((f) => ({ ...f, data_producao: e.target.value }))} className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Pedido</label>
-                <input type="text" value={loteForm.pedido_referencia} onChange={(e) => setLoteForm((f) => ({ ...f, pedido_referencia: e.target.value }))} placeholder="Ex: PED-0002" className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Pedido</label>
+                <input type="text" value={loteForm.pedido_referencia} onChange={(e) => setLoteForm((f) => ({ ...f, pedido_referencia: e.target.value }))} placeholder="Ex: PED-0002" className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm" />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#717182] mb-1">Local de entrega no cliente</label>
-                <input type="text" value={loteForm.local_entrega} onChange={(e) => setLoteForm((f) => ({ ...f, local_entrega: e.target.value }))} placeholder="Ex: Planta Sumaré — Doca 3" className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm" />
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Local de entrega no cliente</label>
+                <input type="text" value={loteForm.local_entrega} onChange={(e) => setLoteForm((f) => ({ ...f, local_entrega: e.target.value }))} placeholder="Ex: Planta Sumaré — Doca 3" className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm" />
               </div>
               <div className="flex items-end">
-                <button onClick={gerarLote} disabled={gerandoEtiqueta} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg font-medium flex items-center justify-center gap-2 disabled:opacity-60 whitespace-nowrap">
+                <button onClick={gerarLote} disabled={gerandoEtiqueta} className="w-full bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-6 py-3 rounded-lg font-medium flex items-center justify-center gap-2 disabled:opacity-60 whitespace-nowrap">
                   {gerandoEtiqueta ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
                   Gerar Lote e Imprimir
                 </button>
@@ -503,44 +499,44 @@ export function ProductManagement() {
           {/* Lista de etiquetas */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100">
-              <h3 className="text-lg font-semibold text-[#424242]">Etiquetas Emitidas</h3>
+              <h3 className="text-lg font-semibold text-[#0F172A]">Etiquetas Emitidas</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-[#F5F5F5]">
+                <thead className="bg-[#F2F5FA]">
                   <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Código QR</th>
-                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Produto</th>
-                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Destino / Lote</th>
-                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Pedido</th>
-                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Emitida em</th>
-                    <th className="px-4 py-3 text-left font-semibold text-[#424242]">Ações</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Código QR</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Produto</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Destino / Lote</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Pedido</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Emitida em</th>
+                    <th className="px-4 py-3 text-left font-semibold text-[#0F172A]">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {etiquetas.length === 0 ? (
-                    <tr><td colSpan={6} className="text-center py-10 text-[#717182]">Nenhuma etiqueta emitida ainda.</td></tr>
+                    <tr><td colSpan={6} className="text-center py-10 text-[#64748B]">Nenhuma etiqueta emitida ainda.</td></tr>
                   ) : etiquetas.map((e) => (
-                    <tr key={e.id} className="hover:bg-[#F5F5F5]/50">
-                      <td className="px-4 py-3 font-mono text-xs text-[#424242]">{e.codigo_qr}</td>
-                      <td className="px-4 py-3 text-[#424242]">{e.produto_nome || "—"}</td>
-                      <td className="px-4 py-3 text-[#424242]">
+                    <tr key={e.id} className="hover:bg-[#F2F5FA]/50">
+                      <td className="px-4 py-3 font-mono text-xs text-[#0F172A]">{e.codigo_qr}</td>
+                      <td className="px-4 py-3 text-[#0F172A]">{e.produto_nome || "—"}</td>
+                      <td className="px-4 py-3 text-[#0F172A]">
                         {e.cliente_nome ? (
                           <>
                             <p className="font-semibold">{e.cliente_nome}</p>
-                            <p className="text-xs text-[#717182]">{e.lote_codigo} · caixa {e.volume}/{e.volumes_total}</p>
+                            <p className="text-xs text-[#64748B]">{e.lote_codigo} · caixa {e.volume}/{e.volumes_total}</p>
                           </>
-                        ) : <span className="text-[#717182]">avulsa</span>}
+                        ) : <span className="text-[#64748B]">avulsa</span>}
                       </td>
-                      <td className="px-4 py-3 text-[#424242]">{e.pedido_referencia || "—"}</td>
-                      <td className="px-4 py-3 text-[#717182]">{new Date(e.criado_em).toLocaleDateString("pt-BR")}</td>
+                      <td className="px-4 py-3 text-[#0F172A]">{e.pedido_referencia || "—"}</td>
+                      <td className="px-4 py-3 text-[#64748B]">{new Date(e.criado_em).toLocaleDateString("pt-BR")}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1">
                           <button onClick={() => reimprimirEtiqueta(e)} disabled={reimprimindoId === e.id} className="p-2 hover:bg-blue-50 rounded-lg transition-colors group disabled:opacity-60" title="Imprimir etiqueta">
-                            {reimprimindoId === e.id ? <RefreshCw className="w-4 h-4 text-[#717182] animate-spin" /> : <Printer className="w-4 h-4 text-[#717182] group-hover:text-blue-600" />}
+                            {reimprimindoId === e.id ? <RefreshCw className="w-4 h-4 text-[#64748B] animate-spin" /> : <Printer className="w-4 h-4 text-[#64748B] group-hover:text-blue-600" />}
                           </button>
                           <button onClick={() => removerEtiqueta(e.id)} className="p-2 hover:bg-red-50 rounded-lg transition-colors group" title="Remover">
-                            <Trash2 className="w-4 h-4 text-[#717182] group-hover:text-red-600" />
+                            <Trash2 className="w-4 h-4 text-[#64748B] group-hover:text-red-600" />
                           </button>
                         </div>
                       </td>
@@ -559,44 +555,44 @@ export function ProductManagement() {
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => !saving && setShowModal(false)} />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-[#424242]">{editing ? "Editar Produto" : "Novo Produto"}</h2>
+              <h2 className="text-xl font-bold text-[#0F172A]">{editing ? "Editar Produto" : "Novo Produto"}</h2>
               <button onClick={() => !saving && setShowModal(false)} className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
-                <X className="w-5 h-5 text-[#717182]" />
+                <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">SKU <span className="text-red-500">*</span></label>
-                <input type="text" value={form.sku} onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))} placeholder="Ex: SKU-1004" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" autoFocus />
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">SKU <span className="text-red-500">*</span></label>
+                <input type="text" value={form.sku} onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))} placeholder="Ex: SKU-1004" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" autoFocus />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">Nome <span className="text-red-500">*</span></label>
-                <input type="text" value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} placeholder="Ex: Kit de Engrenagens A" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Nome <span className="text-red-500">*</span></label>
+                <input type="text" value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} placeholder="Ex: Kit de Engrenagens A" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">Categoria</label>
-                <input type="text" value={form.categoria} onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value }))} placeholder="Ex: Componentes Mecânicos" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Categoria</label>
+                <input type="text" value={form.categoria} onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value }))} placeholder="Ex: Componentes Mecânicos" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-1.5">Peso Esperado (kg) <span className="text-red-500">*</span></label>
-                  <input type="text" inputMode="decimal" value={form.peso_esperado_kg} onChange={(e) => setForm((f) => ({ ...f, peso_esperado_kg: e.target.value }))} placeholder="2,500" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                  <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Peso Esperado (kg) <span className="text-red-500">*</span></label>
+                  <input type="text" inputMode="decimal" value={form.peso_esperado_kg} onChange={(e) => setForm((f) => ({ ...f, peso_esperado_kg: e.target.value }))} placeholder="2,500" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-1.5">Tolerância (kg)</label>
-                  <input type="text" inputMode="decimal" value={form.tolerancia_kg} onChange={(e) => setForm((f) => ({ ...f, tolerancia_kg: e.target.value }))} placeholder="0,050" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                  <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Tolerância (kg)</label>
+                  <input type="text" inputMode="decimal" value={form.tolerancia_kg} onChange={(e) => setForm((f) => ({ ...f, tolerancia_kg: e.target.value }))} placeholder="0,050" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">Valor de cada caixa (R$)</label>
-                <input type="text" inputMode="decimal" value={form.valor_unitario} onChange={(e) => setForm((f) => ({ ...f, valor_unitario: e.target.value }))} placeholder="Ex: 85,00 (opcional)" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
-                <p className="text-xs text-[#717182] mt-1">Usado para mostrar em reais quanto foi aproveitado ou perdido por cliente.</p>
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Valor de cada caixa (R$)</label>
+                <input type="text" inputMode="decimal" value={form.valor_unitario} onChange={(e) => setForm((f) => ({ ...f, valor_unitario: e.target.value }))} placeholder="Ex: 85,00 (opcional)" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
+                <p className="text-xs text-[#64748B] mt-1">Usado para mostrar em reais quanto foi aproveitado ou perdido por cliente.</p>
               </div>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => !saving && setShowModal(false)} disabled={saving} className="flex-1 px-4 py-3 rounded-lg border border-gray-200 text-[#424242] font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
+                <button type="button" onClick={() => !saving && setShowModal(false)} disabled={saving} className="flex-1 px-4 py-3 rounded-lg border border-gray-200 text-[#0F172A] font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
                   Cancelar
                 </button>
-                <button type="submit" disabled={saving} className="flex-1 px-4 py-3 rounded-lg bg-[#2E7D32] text-white font-medium hover:bg-[#1B5E20] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                <button type="submit" disabled={saving} className="flex-1 px-4 py-3 rounded-lg bg-[#2F6BFF] text-white font-medium hover:bg-[#1E4FD8] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {saving ? <><RefreshCw className="w-4 h-4 animate-spin" /> Salvando...</> : (editing ? "Salvar Alterações" : "Cadastrar Produto")}
                 </button>
               </div>
@@ -612,46 +608,46 @@ export function ProductManagement() {
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-8">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl font-bold text-[#424242]">{editingMaterial ? "Editar Material" : "Novo Material"}</h2>
-                <p className="text-sm text-[#717182] mt-0.5">{editingMaterial ? "Atualize os dados do material" : "Preencha os dados para cadastrar"}</p>
+                <h2 className="text-xl font-bold text-[#0F172A]">{editingMaterial ? "Editar Material" : "Novo Material"}</h2>
+                <p className="text-sm text-[#64748B] mt-0.5">{editingMaterial ? "Atualize os dados do material" : "Preencha os dados para cadastrar"}</p>
               </div>
               <button onClick={() => !savingMaterial && setShowMaterialModal(false)} className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
-                <X className="w-5 h-5 text-[#717182]" />
+                <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
             <form onSubmit={handleSaveMaterial} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">Nome do Material <span className="text-red-500">*</span></label>
-                <input type="text" value={materialForm.name} onChange={(e) => setMaterialForm((f) => ({ ...f, name: e.target.value }))} placeholder="Ex: Cavaco de Aço" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" autoFocus />
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Nome do Material <span className="text-red-500">*</span></label>
+                <input type="text" value={materialForm.name} onChange={(e) => setMaterialForm((f) => ({ ...f, name: e.target.value }))} placeholder="Ex: Cavaco de Aço" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" autoFocus />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">Categoria <span className="text-red-500">*</span></label>
-                <select value={materialForm.category} onChange={(e) => setMaterialForm((f) => ({ ...f, category: e.target.value }))} className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm bg-white">
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Categoria <span className="text-red-500">*</span></label>
+                <select value={materialForm.category} onChange={(e) => setMaterialForm((f) => ({ ...f, category: e.target.value }))} className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm bg-white">
                   {MATERIAL_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-1.5">Unidade de Medida</label>
-                <select value={materialForm.unit} onChange={(e) => setMaterialForm((f) => ({ ...f, unit: e.target.value }))} className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm bg-white">
+                <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Unidade de Medida</label>
+                <select value={materialForm.unit} onChange={(e) => setMaterialForm((f) => ({ ...f, unit: e.target.value }))} className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm bg-white">
                   {MATERIAL_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-1.5">Valor de Mercado (R$/kg)</label>
-                  <input type="text" inputMode="decimal" value={materialForm.valor_unitario_kg} onChange={(e) => setMaterialForm((f) => ({ ...f, valor_unitario_kg: e.target.value }))} placeholder="0,00" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                  <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Valor de Mercado (R$/kg)</label>
+                  <input type="text" inputMode="decimal" value={materialForm.valor_unitario_kg} onChange={(e) => setMaterialForm((f) => ({ ...f, valor_unitario_kg: e.target.value }))} placeholder="0,00" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-1.5">Custo de Reaproveitamento (R$/kg)</label>
-                  <input type="text" inputMode="decimal" value={materialForm.custo_reaproveitamento_kg} onChange={(e) => setMaterialForm((f) => ({ ...f, custo_reaproveitamento_kg: e.target.value }))} placeholder="0,00" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all text-sm" />
+                  <label className="block text-sm font-medium text-[#0F172A] mb-1.5">Custo de Reaproveitamento (R$/kg)</label>
+                  <input type="text" inputMode="decimal" value={materialForm.custo_reaproveitamento_kg} onChange={(e) => setMaterialForm((f) => ({ ...f, custo_reaproveitamento_kg: e.target.value }))} placeholder="0,00" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all text-sm" />
                 </div>
               </div>
-              <p className="text-xs text-[#717182] -mt-2">Usados para calcular prejuízo no descarte e economia líquida no reaproveitamento.</p>
+              <p className="text-xs text-[#64748B] -mt-2">Usados para calcular prejuízo no descarte e economia líquida no reaproveitamento.</p>
               <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => !savingMaterial && setShowMaterialModal(false)} disabled={savingMaterial} className="flex-1 px-4 py-3 rounded-lg border border-gray-200 text-[#424242] font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
+                <button type="button" onClick={() => !savingMaterial && setShowMaterialModal(false)} disabled={savingMaterial} className="flex-1 px-4 py-3 rounded-lg border border-gray-200 text-[#0F172A] font-medium hover:bg-gray-50 transition-colors disabled:opacity-50">
                   Cancelar
                 </button>
-                <button type="submit" disabled={savingMaterial} className="flex-1 px-4 py-3 rounded-lg bg-[#2E7D32] text-white font-medium hover:bg-[#1B5E20] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                <button type="submit" disabled={savingMaterial} className="flex-1 px-4 py-3 rounded-lg bg-[#2F6BFF] text-white font-medium hover:bg-[#1E4FD8] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {savingMaterial ? <><RefreshCw className="w-4 h-4 animate-spin" /> Salvando...</> : (editingMaterial ? "Salvar Alterações" : "Adicionar Material")}
                 </button>
               </div>

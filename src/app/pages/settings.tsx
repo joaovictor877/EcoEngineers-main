@@ -20,17 +20,7 @@ export function Settings() {
   };
 
   return (
-    <div className="p-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-[#424242] mb-2">
-          Configurações
-        </h1>
-        <p className="text-[#717182]">
-          Gerencie as configurações do sistema
-        </p>
-      </div>
-
+    <div>
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Sidebar Tabs */}
         <div className="lg:col-span-1">
@@ -42,8 +32,8 @@ export function Settings() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-3 px-6 py-4 text-left transition-colors border-l-4 ${
                     activeTab === tab.id
-                      ? "bg-[#F5F5F5] border-[#2E7D32] text-[#2E7D32]"
-                      : "border-transparent text-[#717182] hover:bg-[#F5F5F5]"
+                      ? "bg-[#F2F5FA] border-[#2F6BFF] text-[#2F6BFF]"
+                      : "border-transparent text-[#64748B] hover:bg-[#F2F5FA]"
                   }`}
                 >
                   <tab.icon className="w-5 h-5" />
@@ -59,43 +49,43 @@ export function Settings() {
           <div className="bg-white rounded-xl shadow-sm p-8 border border-gray-100">
             {activeTab === "profile" && (
               <div>
-                <h2 className="text-xl font-semibold text-[#424242] mb-6">
+                <h2 className="text-xl font-semibold text-[#0F172A] mb-6">
                   Configurações de Perfil
                 </h2>
                 <div className="space-y-5">
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Nome Completo
                     </label>
                     <input
                       type="text"
                       defaultValue="João Silva"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Email
                     </label>
                     <input
                       type="email"
-                      defaultValue="joao.silva@ecoengineers.com"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      defaultValue="joao.silva@smartia.com"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Cargo
                     </label>
                     <input
                       type="text"
                       defaultValue="Operador de Logística"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <button
                     onClick={handleSave}
-                    className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg transition-colors font-medium"
+                    className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-6 py-3 rounded-lg transition-colors font-medium"
                   >
                     Salvar Alterações
                   </button>
@@ -105,43 +95,43 @@ export function Settings() {
 
             {activeTab === "company" && (
               <div>
-                <h2 className="text-xl font-semibold text-[#424242] mb-6">
+                <h2 className="text-xl font-semibold text-[#0F172A] mb-6">
                   Informações da Empresa
                 </h2>
                 <div className="space-y-5">
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Nome da Empresa
                     </label>
                     <input
                       type="text"
-                      defaultValue="EcoEngineers Indústria"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      defaultValue="SmartIA Indústria"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       CNPJ
                     </label>
                     <input
                       type="text"
                       defaultValue="12.345.678/0001-90"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Endereço
                     </label>
                     <input
                       type="text"
                       defaultValue="Av. Industrial, 1000 - São Paulo, SP"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <button
                     onClick={handleSave}
-                    className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg transition-colors font-medium"
+                    className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-6 py-3 rounded-lg transition-colors font-medium"
                   >
                     Salvar Alterações
                   </button>
@@ -153,40 +143,40 @@ export function Settings() {
 
             {activeTab === "security" && (
               <div>
-                <h2 className="text-xl font-semibold text-[#424242] mb-6">
+                <h2 className="text-xl font-semibold text-[#0F172A] mb-6">
                   Segurança
                 </h2>
                 <div className="space-y-5">
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Senha Atual
                     </label>
                     <input
                       type="password"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Nova Senha
                     </label>
                     <input
                       type="password"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-[#424242] mb-2">
+                    <label className="block text-sm text-[#0F172A] mb-2">
                       Confirmar Nova Senha
                     </label>
                     <input
                       type="password"
-                      className="w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all"
+                      className="w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all"
                     />
                   </div>
                   <button
                     onClick={handleSave}
-                    className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg transition-colors font-medium"
+                    className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-6 py-3 rounded-lg transition-colors font-medium"
                   >
                     Alterar Senha
                   </button>
@@ -196,18 +186,18 @@ export function Settings() {
 
             {activeTab === "hardware" && (
               <div>
-                <h2 className="text-xl font-semibold text-[#424242] mb-6">
+                <h2 className="text-xl font-semibold text-[#0F172A] mb-6">
                   Configurações de Hardware
                 </h2>
                 <div className="space-y-6">
                   <div className="p-4 border border-gray-200 rounded-lg">
                     <div className="flex justify-between items-center mb-3">
-                      <h3 className="font-semibold text-[#424242]">ESP32</h3>
+                      <h3 className="font-semibold text-[#0F172A]">ESP32</h3>
                       <span className="px-3 py-1 bg-green-100 text-green-700 text-xs rounded-full">
                         Conectado
                       </span>
                     </div>
-                    <div className="text-sm text-[#717182] space-y-1">
+                    <div className="text-sm text-[#64748B] space-y-1">
                       <div>IP: 192.168.1.100</div>
                       <div>Última atualização: 15/03/2026 14:32</div>
                     </div>
@@ -215,12 +205,12 @@ export function Settings() {
 
                   <div className="p-4 border border-gray-200 rounded-lg">
                     <div className="flex justify-between items-center mb-3">
-                      <h3 className="font-semibold text-[#424242]">Arduino</h3>
+                      <h3 className="font-semibold text-[#0F172A]">Arduino</h3>
                       <span className="px-3 py-1 bg-green-100 text-green-700 text-xs rounded-full">
                         Conectado
                       </span>
                     </div>
-                    <div className="text-sm text-[#717182] space-y-1">
+                    <div className="text-sm text-[#64748B] space-y-1">
                       <div>Porta: COM3</div>
                       <div>Última atualização: 15/03/2026 14:30</div>
                     </div>
@@ -228,14 +218,14 @@ export function Settings() {
 
                   <div className="p-4 border border-gray-200 rounded-lg">
                     <div className="flex justify-between items-center mb-3">
-                      <h3 className="font-semibold text-[#424242]">
+                      <h3 className="font-semibold text-[#0F172A]">
                         Leitor de Código de Barras
                       </h3>
                       <span className="px-3 py-1 bg-green-100 text-green-700 text-xs rounded-full">
                         Pronto
                       </span>
                     </div>
-                    <div className="text-sm text-[#717182] space-y-1">
+                    <div className="text-sm text-[#64748B] space-y-1">
                       <div>Modelo: Honeywell 1900</div>
                       <div>Última leitura: 15/03/2026 14:25</div>
                     </div>
@@ -243,7 +233,7 @@ export function Settings() {
 
                   <button
                     onClick={handleSave}
-                    className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-3 rounded-lg transition-colors font-medium"
+                    className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-6 py-3 rounded-lg transition-colors font-medium"
                   >
                     Testar Conexões
                   </button>
@@ -253,30 +243,30 @@ export function Settings() {
 
             {activeTab === "data" && (
               <div>
-                <h2 className="text-xl font-semibold text-[#424242] mb-6">
+                <h2 className="text-xl font-semibold text-[#0F172A] mb-6">
                   Gerenciamento de Dados
                 </h2>
                 <div className="space-y-4">
                   <div className="p-4 border border-gray-200 rounded-lg">
-                    <h3 className="font-semibold text-[#424242] mb-2">
+                    <h3 className="font-semibold text-[#0F172A] mb-2">
                       Backup de Dados
                     </h3>
-                    <p className="text-sm text-[#717182] mb-3">
+                    <p className="text-sm text-[#64748B] mb-3">
                       Último backup: 14/03/2026 às 23:00
                     </p>
-                    <button className="bg-[#66BB6A] hover:bg-[#4CAF50] text-white px-4 py-2 rounded-lg transition-colors text-sm">
+                    <button className="bg-[#5B8CFF] hover:bg-[#2F6BFF] text-white px-4 py-2 rounded-lg transition-colors text-sm">
                       Criar Backup Agora
                     </button>
                   </div>
 
                   <div className="p-4 border border-gray-200 rounded-lg">
-                    <h3 className="font-semibold text-[#424242] mb-2">
+                    <h3 className="font-semibold text-[#0F172A] mb-2">
                       Exportar Todos os Dados
                     </h3>
-                    <p className="text-sm text-[#717182] mb-3">
+                    <p className="text-sm text-[#64748B] mb-3">
                       Exporte todos os dados do sistema em formato JSON
                     </p>
-                    <button className="bg-[#F5F5F5] hover:bg-[#E0E0E0] text-[#424242] px-4 py-2 rounded-lg transition-colors text-sm">
+                    <button className="bg-[#F2F5FA] hover:bg-[#E0E0E0] text-[#0F172A] px-4 py-2 rounded-lg transition-colors text-sm">
                       Exportar JSON
                     </button>
                   </div>

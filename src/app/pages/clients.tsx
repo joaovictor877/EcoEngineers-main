@@ -1,35 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Plus, RefreshCw, Building2, Package, TrendingUp, ShieldAlert, AlertTriangle,
-  Star, Wallet, CheckCircle2, Info, Edit, X, Target,
+  Plus, Building2, Package, PackageCheck, Target, ShieldAlert, AlertTriangle, Star, Edit, X,
+  CheckCircle2, Info, PiggyBank, TrendingDown,
 } from "lucide-react";
-import {
-  ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid,
-} from "recharts";
 import { toast } from "sonner";
 import api from "../lib/api";
 import { socket } from "../lib/socket";
-import { LoteDetail, Estrelas } from "../components/lote-detail";
-import {
-  type ClienteComResumo, type PainelCliente, type Evento,
-  STATUS_LOTE, brl, pct, dataCurta, tempoRelativo,
-} from "../lib/clientes";
+import { LoteDetail } from "../components/lote-detail";
+import { type ClienteComResumo, type PainelCliente } from "../lib/clientes";
+import { brl } from "../lib/financeiro";
+import { useDemo } from "../lib/demo";
+import { DEMO } from "../lib/demoData";
+import { n0, n1, data as fmtData, dataHora } from "../lib/fmt";
+import { Card, Kpi, LoteBadge, Button, Empty, Badge } from "../components/smartia/ui";
+import { StackedBars, CORES } from "../components/smartia/charts";
 
 const erroApi = (e: unknown, padrao: string) =>
   (e as { response?: { data?: { error?: string } } })?.response?.data?.error || padrao;
 
-const NIVEL = {
-  sucesso: { Icon: CheckCircle2, cls: "text-green-600 bg-green-50" },
-  alerta:  { Icon: AlertTriangle, cls: "text-red-600 bg-red-50" },
-  info:    { Icon: Info, cls: "text-blue-600 bg-blue-50" },
-};
+const SERIES = [
+  { chave: "aprovadas", nome: "Aprovadas na conferência", cor: CORES.azul },
+  { chave: "reprovadas", nome: "Reprovadas no posto", cor: CORES.laranja },
+  { chave: "cliente", nome: "Problema no cliente", cor: CORES.vermelho },
+];
 
-/**
- * Visão por cliente: quanto foi aproveitado ou perdido em cada lote enviado
- * (de cada produto e safra), como foi o processo e a satisfação do cliente.
- */
+const ICONE_EVENTO = { sucesso: CheckCircle2, alerta: AlertTriangle, info: Info };
+const TOM_EVENTO = { sucesso: "green", alerta: "red", info: "blue" } as const;
+
 export function Clients() {
+  const { demo } = useDemo();
   const [params, setParams] = useSearchParams();
   const [clientes, setClientes] = useState<ClienteComResumo[]>([]);
   const [painel, setPainel] = useState<PainelCliente | null>(null);
@@ -60,23 +60,25 @@ export function Clients() {
     }
   }, []);
 
-  // Primeira carga: seleciona o cliente da URL ou o primeiro da lista
   useEffect(() => {
+    if (demo) return;
     carregarClientes().then((lista) => {
       setCarregando(false);
       if (!clienteId && lista[0]) setParams({ cliente: String(lista[0].id) }, { replace: true });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [demo]);
 
   useEffect(() => {
+    if (demo) return;
     if (clienteId) carregarPainel(clienteId);
     else setPainel(null);
-  }, [clienteId, carregarPainel]);
+  }, [demo, clienteId, carregarPainel]);
 
   // Atualização em tempo real (validação no posto, expedição, ocorrência...)
   const timer = useRef<number | null>(null);
   useEffect(() => {
+    if (demo) return;
     const atualizar = () => {
       if (timer.current) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
@@ -92,10 +94,9 @@ export function Clients() {
       socket.off("lote_atualizado", atualizar);
       socket.off("validacao_concluida", atualizar);
       socket.off("validacao_resolvida", atualizar);
-      socket.disconnect();
       if (timer.current) window.clearTimeout(timer.current);
     };
-  }, [clienteId, carregarClientes, carregarPainel]);
+  }, [demo, clienteId, carregarClientes, carregarPainel]);
 
   const salvarCliente = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,227 +119,171 @@ export function Clients() {
     }
   };
 
+  // ── Dados normalizados (exemplo ou reais) ─────────────────
+  const h = DEMO.clientes.honda;
+  const lista = demo
+    ? DEMO.clientes.lista.map((c) => ({ id: c.id, nome: c.nome, sub: `${c.lotes} lotes · ${c.caixas} caixas`, alerta: false }))
+    : clientes.map((c) => ({ id: c.id, nome: c.nome, sub: `${c.resumo.lotes} lote(s) · ${c.resumo.caixas} caixa(s)`, alerta: c.resumo.retidas > 0 || c.resumo.ocorrencias_cliente > 0 }));
+  const ativoId = demo ? 1 : clienteId;
   const r = painel?.resumo;
-  const dadosGrafico = (painel?.lotes || [])
-    .slice()
-    .reverse()
-    .map((l) => ({
-      lote: l.codigo,
-      rotulo: `${l.codigo}${l.safra ? ` · ${l.safra}` : ""}`,
-      Aproveitadas: l.metricas.aproveitadas,
-      Descartadas: l.metricas.descartadas,
-      "Problema no cliente": l.metricas.ocorrencias_cliente,
-      "Em andamento": l.metricas.pendentes + l.metricas.retidas,
-      Satisfação: l.satisfacao_nota,
+  const nome = demo ? "Honda" : painel?.cliente.nome;
+  const contato = demo ? null : painel?.cliente.contato;
+
+  const k = demo
+    ? {
+      lotes: h.kpis.lotes, lotesSub: `${h.kpis.entregues} entregues · ${h.kpis.em_preparo} em preparo`,
+      ok: h.kpis.chegaram_ok_pct, okSub: `${h.kpis.chegaram_ok} de ${h.kpis.entregues_caixas} caixas entregues`,
+      prim: h.kpis.sucesso_primeira_pct, primSub: `${h.kpis.aprovadas_primeira} de ${h.kpis.caixas} na 1ª conferência`,
+      inc: h.kpis.incidentes_pct, incSub: `${h.kpis.incidentes} caixas barradas antes de sair`,
+      esc: h.kpis.escape_pct, escN: h.kpis.escapes,
+      sat: h.kpis.satisfacao as number | null, satSub: `${h.kpis.avaliados} lotes avaliados`,
+      vTotal: DEMO.financeiro.expedicao.valor_total as number | null,
+      vAprov: DEMO.financeiro.expedicao.valor_aproveitado as number | null,
+      vPerd: DEMO.financeiro.expedicao.valor_perdido as number | null,
+    }
+    : r ? {
+      lotes: r.lotes, lotesSub: `${r.lotes_entregues} entregue(s) · ${r.lotes_expedidos} em trânsito · ${r.lotes_em_preparo} em preparo`,
+      ok: r.taxa_aproveitamento, okSub: `${r.aproveitadas} de ${r.caixas} caixas sem problema`,
+      prim: r.taxa_sucesso_primeira, primSub: `${r.aprovadas_primeira} de ${r.validadas} na 1ª conferência`,
+      inc: r.taxa_incidente_interno, incSub: `${r.caixas_com_incidente} caixa(s) barrada(s) antes de sair`,
+      esc: r.taxa_escape, escN: r.ocorrencias_cliente,
+      sat: r.satisfacao_media, satSub: `${r.lotes_avaliados} lote(s) avaliado(s)`,
+      vTotal: r.valor_total, vAprov: r.valor_aproveitado, vPerd: r.valor_perdido,
+    } : null;
+
+  const qualidade = demo
+    ? h.qualidade
+    : (painel?.lotes ?? []).slice().reverse().map((l) => ({
+      rotulo: l.codigo,
+      aprovadas: l.metricas.aprovadas_primeira,
+      reprovadas: l.metricas.caixas_com_incidente,
+      cliente: l.metricas.ocorrencias_cliente,
     }));
 
+  const lotes = demo
+    ? h.lotes.map((l, i) => ({ id: -1 - i, codigo: l.codigo, data: l.data, produto: l.produto, caixas: l.caixas, status: l.status, ok: l.aprovadas, inc: l.incidentes, esc: l.escapes, nota: l.nota, retidas: 0 }))
+    : (painel?.lotes ?? []).map((l) => ({
+      id: l.id, codigo: l.codigo, data: l.data_producao || l.criado_em, produto: l.produto_nome || "—", caixas: l.metricas.caixas,
+      status: l.status as string, ok: l.metricas.aprovadas_primeira, inc: l.metricas.caixas_com_incidente, esc: l.metricas.ocorrencias_cliente,
+      nota: l.satisfacao_nota, retidas: l.metricas.retidas,
+    }));
+
+  const linhaTempo = demo
+    ? h.linhaDoTempo.map((e, i) => ({ chave: i, titulo: e.titulo, detalhe: e.detalhe, quando: e.data, nivel: "info" as const, lote: null as number | null }))
+    : (painel?.atualizacoes ?? []).slice(0, 12).map((e, i) => ({ chave: i, titulo: e.texto, detalhe: e.lote_codigo, quando: dataHora(e.quando), nivel: e.nivel, lote: e.lote_id }));
+
   return (
-    <div className="p-4 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Clientes</h1>
-          <p className="text-[#717182]">Quanto foi aproveitado ou perdido em cada lote, como foi o processo e a satisfação do cliente</p>
-        </div>
-        <button
-          onClick={() => setModalCliente({ nome: "", contato: "" })}
-          className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2.5 rounded-lg font-medium flex items-center gap-2 text-sm"
-        >
-          <Plus className="w-4 h-4" /> Novo cliente
-        </button>
+    <div className="sx-stack">
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "stretch" }}>
+        {lista.map((c) => {
+          const ativo = c.id === ativoId;
+          return (
+            <button key={c.id} type="button" onClick={() => !demo && setParams({ cliente: String(c.id) })}
+              className="sx-card" aria-pressed={ativo}
+              style={{ minWidth: 220, textAlign: "left", padding: "14px 16px", cursor: "pointer", display: "flex", gap: 12, alignItems: "center",
+                borderColor: ativo ? "#2F6BFF" : undefined, boxShadow: ativo ? "0 0 0 3px rgba(47,107,255,.15)" : undefined }}>
+              <span className={`sx-ico ${ativo ? "blue" : "violet"}`}><Building2 aria-hidden="true" /></span>
+              <span style={{ minWidth: 0, flex: 1 }}>
+                <b style={{ display: "block", fontSize: 15 }}>{c.nome}</b>
+                <small className="sx-mut" style={{ fontSize: 13 }}>{c.sub}</small>
+              </span>
+              {c.alerta && <AlertTriangle size={16} color="#B42318" aria-label="Há caixas retidas ou problemas no cliente" />}
+            </button>
+          );
+        })}
+        {!demo && (
+          <Button icon={Plus} onClick={() => setModalCliente({ nome: "", contato: "" })} style={{ alignSelf: "center" }}>Novo cliente</Button>
+        )}
       </div>
 
-      {/* Seletor de clientes */}
-      {carregando ? (
-        <div className="text-center py-16 text-[#717182]"><RefreshCw className="w-5 h-5 animate-spin inline" /></div>
-      ) : clientes.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-100 p-10 text-center">
-          <Building2 className="w-10 h-10 mx-auto mb-3 text-[#2E7D32]/40" />
-          <p className="font-semibold text-[#424242]">Nenhum cliente cadastrado</p>
-          <p className="text-sm text-[#717182] mb-4">Cadastre os clientes que recebem as caixas (ex: Honda). Depois gere os lotes em Cadastros → Etiquetas.</p>
-          <button onClick={() => setModalCliente({ nome: "", contato: "" })} className="bg-[#2E7D32] text-white px-4 py-2 rounded-lg text-sm font-medium">Cadastrar cliente</button>
-        </div>
-      ) : (
-        <div className="flex gap-3 overflow-x-auto pb-2 mb-6">
-          {clientes.map((c) => {
-            const ativo = c.id === clienteId;
-            const temProblema = c.resumo.retidas > 0 || c.resumo.ocorrencias_cliente > 0;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setParams({ cliente: String(c.id) })}
-                className={`min-w-[220px] text-left rounded-xl border p-4 transition-colors ${ativo ? "bg-[#2E7D32] text-white border-[#2E7D32]" : "bg-white border-gray-100 hover:border-[#2E7D32]/40"}`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-lg truncate">{c.nome}</span>
-                  {temProblema && <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${ativo ? "text-amber-200" : "text-red-500"}`} aria-label="Há caixas retidas ou problemas no cliente" />}
-                </div>
-                <p className={`text-xs ${ativo ? "text-white/80" : "text-[#717182]"}`}>
-                  {c.resumo.lotes} lote(s) · {c.resumo.caixas} caixa(s)
-                </p>
-                <div className={`flex items-center justify-between mt-2 text-sm ${ativo ? "text-white" : "text-[#424242]"}`}>
-                  <span>Aproveitamento <strong>{pct(c.resumo.taxa_aproveitamento)}</strong></span>
-                  <span className="flex items-center gap-0.5">
-                    <Star className={`w-3.5 h-3.5 ${ativo ? "fill-amber-300 text-amber-300" : "fill-amber-400 text-amber-400"}`} />
-                    {c.resumo.satisfacao_media ?? "—"}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+      {!demo && !carregando && clientes.length === 0 && (
+        <Card>
+          <Empty>
+            Nenhum cliente cadastrado. Cadastre quem recebe as caixas (ex.: Honda) e depois gere os lotes em Cadastros → Etiquetas.
+          </Empty>
+        </Card>
       )}
 
-      {painel && r && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {k && (
+        <>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
             <div>
-              <h2 className="text-xl font-bold text-[#424242]">{painel.cliente.nome}</h2>
-              {painel.cliente.contato && <p className="text-sm text-[#717182]">{painel.cliente.contato}</p>}
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{nome}</h2>
+              {contato && <p className="sx-mut" style={{ margin: "2px 0 0", fontSize: 14 }}>{contato}</p>}
             </div>
-            <button
-              onClick={() => setModalCliente({ id: painel.cliente.id, nome: painel.cliente.nome, contato: painel.cliente.contato || "" })}
-              className="text-sm text-[#717182] hover:text-[#424242] flex items-center gap-1"
-            >
-              <Edit className="w-4 h-4" /> Editar cliente
-            </button>
+            {!demo && painel && (
+              <Button size="sm" icon={Edit} onClick={() => setModalCliente({ id: painel.cliente.id, nome: painel.cliente.nome, contato: painel.cliente.contato || "" })}>
+                Editar cliente
+              </Button>
+            )}
           </div>
 
-          {/* Indicadores do cliente */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <Kpi icon={Package} titulo="Lotes enviados" valor={String(r.lotes)}
-              detalhe={`${r.lotes_entregues} entregue(s) · ${r.lotes_expedidos} em trânsito · ${r.lotes_em_preparo} em preparo`} />
-            <Kpi icon={TrendingUp} titulo="Aproveitamento" valor={pct(r.taxa_aproveitamento)}
-              detalhe={`${r.aproveitadas} de ${r.caixas} caixas chegaram sem problema`} bom />
-            <Kpi icon={Wallet} titulo="Perdido" valor={r.valor_perdido !== null ? brl(r.valor_perdido) : `${r.perdidas} caixa(s)`}
-              detalhe={`${r.descartadas} descartada(s) + ${r.ocorrencias_cliente} com problema no cliente`} ruim={r.perdidas > 0} />
-            <Kpi icon={Star} titulo="Satisfação média" valor={r.satisfacao_media !== null ? `${r.satisfacao_media} / 5` : "—"}
-              detalhe={`${r.lotes_avaliados} lote(s) avaliado(s)`} ruim={r.satisfacao_media !== null && r.satisfacao_media < 3} />
-            <Kpi icon={Target} titulo="Sucesso de primeira" valor={pct(r.taxa_sucesso_primeira)}
-              detalhe={`${r.aprovadas_primeira} de ${r.validadas} caixas aprovadas na 1ª validação`} />
-            <Kpi icon={ShieldAlert} titulo="Incidentes pegos no posto" valor={pct(r.taxa_incidente_interno)}
-              detalhe={`${r.caixas_com_incidente} caixa(s) reprovada(s) antes de sair`} />
-            <Kpi icon={AlertTriangle} titulo="Escape para o cliente" valor={pct(r.taxa_escape)}
-              detalhe={`${r.ocorrencias_cliente} caixa(s) com problema encontrado pelo cliente`} ruim={r.ocorrencias_cliente > 0} />
-            <Kpi icon={Wallet} titulo="Aproveitado" valor={r.valor_aproveitado !== null ? brl(r.valor_aproveitado) : `${r.aproveitadas} caixa(s)`}
-              detalhe={r.valor_total !== null ? `de ${brl(r.valor_total)} enviados` : "cadastre o valor por caixa no produto para ver em R$"} bom />
+          <div className="sx-grid sx-g4">
+            <Kpi icon={Package} tone="blue" label="Lotes enviados" value={n0(k.lotes)} sub={k.lotesSub} />
+            <Kpi icon={PackageCheck} tone="green" label="Chegaram sem problema" value={n1(k.ok)} unit="%" sub={k.okSub} />
+            <Kpi icon={Target} tone="violet" label="Sucesso de primeira" value={n1(k.prim)} unit="%" sub={k.primSub} />
+            <Kpi icon={ShieldAlert} tone="orange" label="Incidentes pegos no posto" value={n1(k.inc)} unit="%" sub={k.incSub} />
+            <Kpi icon={AlertTriangle} tone="red" label="Escape para o cliente" value={n1(k.esc)} unit="%" sub={`${n0(k.escN)} caixa(s) com problema no cliente`} />
+            <Kpi icon={Star} tone="orange" label="Satisfação média" value={n1(k.sat)} unit="/ 5" sub={k.satSub} />
+            <Kpi icon={PiggyBank} tone="green" label="Valor aproveitado" value={brl(k.vAprov)}
+              sub={k.vTotal != null ? `De ${brl(k.vTotal)} enviados` : "Cadastre o preço do produto"} />
+            <Kpi icon={TrendingDown} tone="red" label="Valor perdido" value={brl(k.vPerd)} sub="Caixas descartadas ou com problema no cliente" />
           </div>
 
-          {/* Gráfico por lote */}
-          {painel.lotes.length > 0 && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-              <h3 className="font-semibold text-[#424242] mb-1">Aproveitado x perdido por lote</h3>
-              <p className="text-xs text-[#717182] mb-4">Caixas de cada lote enviado (do mais antigo ao mais recente) e a nota de satisfação dada pelo cliente.</p>
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart data={dadosGrafico} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#eee" vertical={false} />
-                    <XAxis dataKey="lote" tick={{ fontSize: 11, fill: "#717182" }} />
-                    <YAxis yAxisId="caixas" allowDecimals={false} tick={{ fontSize: 11, fill: "#717182" }} />
-                    <YAxis yAxisId="nota" orientation="right" domain={[0, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 11, fill: "#717182" }} />
-                    <Tooltip
-                      labelFormatter={(_, p) => (p?.[0]?.payload?.rotulo as string) || ""}
-                      formatter={(v: number, nome: string) => (nome === "Satisfação" ? [`${v} / 5`, nome] : [`${v} caixa(s)`, nome])}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar yAxisId="caixas" dataKey="Aproveitadas" stackId="c" fill="#2E7D32" />
-                    <Bar yAxisId="caixas" dataKey="Problema no cliente" stackId="c" fill="#EF6C00" />
-                    <Bar yAxisId="caixas" dataKey="Descartadas" stackId="c" fill="#C62828" />
-                    <Bar yAxisId="caixas" dataKey="Em andamento" stackId="c" fill="#BDBDBD" radius={[4, 4, 0, 0]} />
-                    <Line yAxisId="nota" type="monotone" dataKey="Satisfação" stroke="#F9A825" strokeWidth={2} dot={{ r: 4 }} connectNulls />
-                  </ComposedChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            {/* Lotes */}
-            <div className="xl:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h3 className="font-semibold text-[#424242]">Lotes enviados ({painel.lotes.length})</h3>
-              </div>
-              {painel.lotes.length === 0 ? (
-                <p className="text-center py-10 text-sm text-[#717182]">Nenhum lote para este cliente ainda. Gere em Cadastros → Etiquetas.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-[#F5F5F5]">
-                      <tr>
-                        <th className="px-4 py-3 text-left font-semibold text-[#424242]">Lote / safra</th>
-                        <th className="px-4 py-3 text-left font-semibold text-[#424242]">Produto</th>
-                        <th className="px-4 py-3 text-left font-semibold text-[#424242]">Status</th>
-                        <th className="px-4 py-3 text-right font-semibold text-[#424242]">Aproveit.</th>
-                        <th className="px-4 py-3 text-right font-semibold text-[#424242]">Incid. posto</th>
-                        <th className="px-4 py-3 text-right font-semibold text-[#424242]">Perda</th>
-                        <th className="px-4 py-3 text-left font-semibold text-[#424242]">Satisfação</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {painel.lotes.map((l) => {
-                        const m = l.metricas;
-                        const st = STATUS_LOTE[l.status];
-                        return (
-                          <tr key={l.id} onClick={() => setLoteAberto(l.id)} className="hover:bg-[#F5F5F5]/70 cursor-pointer">
-                            <td className="px-4 py-3">
-                              <p className="font-mono text-xs font-semibold text-[#424242]">{l.codigo}</p>
-                              <p className="text-xs text-[#717182]">{l.safra || "—"} · {dataCurta(l.data_producao || l.criado_em)}</p>
-                            </td>
-                            <td className="px-4 py-3 text-[#424242]">
-                              {l.produto_nome}
-                              <p className="text-xs text-[#717182]">{m.caixas} caixa(s)</p>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}`}>{st.label}</span>
-                              {m.retidas > 0 && <p className="text-xs text-red-600 mt-1">{m.retidas} retida(s)</p>}
-                              {m.pronto_para_expedir && <p className="text-xs text-green-700 mt-1">pronto p/ expedir</p>}
-                            </td>
-                            <td className="px-4 py-3 text-right font-semibold text-[#424242]">{pct(m.taxa_aproveitamento)}</td>
-                            <td className={`px-4 py-3 text-right ${m.taxa_incidente_interno > 0 ? "text-amber-700" : "text-[#424242]"}`}>{pct(m.taxa_incidente_interno)}</td>
-                            <td className={`px-4 py-3 text-right ${m.perdidas > 0 ? "text-red-600 font-semibold" : "text-[#424242]"}`}>
-                              {m.valor_perdido !== null ? brl(m.valor_perdido) : `${m.perdidas} cx`}
-                            </td>
-                            <td className="px-4 py-3">
-                              {l.satisfacao_nota ? <Estrelas nota={l.satisfacao_nota} tamanho="w-3.5 h-3.5" /> : (
-                                <span className="text-xs text-[#717182]">{l.status === "em_preparo" ? "—" : "não avaliado"}</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+          <div className="sx-grid sx-g-2-1">
+            <Card title="Qualidade por lote" subtitle="Caixas de cada lote, do mais antigo ao mais recente">
+              <StackedBars data={qualidade} series={SERIES} height={250} vazio="Nenhum lote para este cliente ainda." />
+            </Card>
+            <Card title="Linha do tempo" subtitle="Atualizações do processo">
+              {linhaTempo.length === 0 ? <Empty>Sem atualizações ainda.</Empty> : (
+                <div className="sx-list" style={{ maxHeight: 320, overflowY: "auto" }}>
+                  {linhaTempo.map((e) => {
+                    const Icon = ICONE_EVENTO[e.nivel];
+                    return (
+                      <div key={e.chave} onClick={() => e.lote && setLoteAberto(e.lote)} style={{ cursor: e.lote ? "pointer" : undefined }}>
+                        <span className={`sx-ico ${TOM_EVENTO[e.nivel]}`} style={{ flex: "none", width: 32, height: 32 }}><Icon aria-hidden="true" /></span>
+                        <div style={{ minWidth: 0 }}>
+                          <b>{e.titulo}</b>
+                          <p>{e.detalhe} · {e.quando}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
-            </div>
-
-            {/* Atualizações do processo */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-100">
-                <h3 className="font-semibold text-[#424242]">Atualizações do processo</h3>
-              </div>
-              <ul className="divide-y divide-gray-50 max-h-[480px] overflow-y-auto">
-                {painel.atualizacoes.length === 0 && <li className="p-6 text-sm text-[#717182] text-center">Sem atualizações ainda.</li>}
-                {painel.atualizacoes.map((ev: Evento, i) => {
-                  const { Icon, cls } = NIVEL[ev.nivel];
-                  return (
-                    <li key={i}>
-                      <button onClick={() => setLoteAberto(ev.lote_id)} className="w-full text-left px-4 py-3 flex gap-3 hover:bg-[#F5F5F5]/70">
-                        <span className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${cls}`}><Icon className="w-3.5 h-3.5" /></span>
-                        <span className="min-w-0">
-                          <span className="block text-sm text-[#424242]">{ev.texto}</span>
-                          <span className="block text-xs text-[#717182]">{ev.lote_codigo} · {tempoRelativo(ev.quando)}</span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            </Card>
           </div>
-        </div>
+
+          <Card title="Lotes enviados" subtitle={demo ? undefined : "Clique em um lote para ver as caixas, ocorrências e avaliação"} flush>
+            {lotes.length === 0 ? <Empty>Nenhum lote para este cliente ainda. Gere em Cadastros → Etiquetas.</Empty> : (
+              <div className="sx-table-wrap">
+                <table className="sx-table">
+                  <thead>
+                    <tr><th>Lote</th><th>Data</th><th>Produto</th><th className="n">Caixas</th><th>Status</th><th className="n">Aprovadas 1ª</th><th className="n">Incidentes</th><th className="n">Escapes</th><th className="n">Nota</th></tr>
+                  </thead>
+                  <tbody>
+                    {lotes.map((l) => (
+                      <tr key={l.id} className={demo ? undefined : "clk"} onClick={() => !demo && setLoteAberto(l.id)}>
+                        <td className="sx-mono nw">{l.codigo}</td>
+                        <td className="sec nw">{fmtData(l.data)}</td>
+                        <td>{l.produto}</td>
+                        <td className="n">{n0(l.caixas)}</td>
+                        <td><LoteBadge status={l.status} />{l.retidas > 0 && <div className="sec" style={{ color: "#B42318", marginTop: 4 }}>{l.retidas} retida(s)</div>}</td>
+                        <td className="n">{n0(l.ok)}</td>
+                        <td className="n">{n0(l.inc)}</td>
+                        <td className="n">{l.esc > 0 ? <Badge tone="err">{l.esc}</Badge> : "0"}</td>
+                        <td className="n">{l.nota != null ? <span><Star size={13} fill="#F79009" color="#F79009" aria-hidden="true" style={{ display: "inline", marginRight: 4, verticalAlign: "-2px" }} />{n1(l.nota)}</span> : <span className="sec">—</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </>
       )}
 
-      {loteAberto && (
+      {loteAberto && !demo && (
         <LoteDetail
           loteId={loteAberto}
           onClose={() => setLoteAberto(null)}
@@ -347,42 +292,24 @@ export function Clients() {
       )}
 
       {modalCliente && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => !salvando && setModalCliente(null)}>
-          <form onSubmit={salvarCliente} onClick={(e) => e.stopPropagation()} className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-[#424242]">{modalCliente.id ? "Editar cliente" : "Novo cliente"}</h3>
-              <button type="button" onClick={() => setModalCliente(null)} className="p-1 rounded hover:bg-gray-100" aria-label="Fechar"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(11,18,32,.5)" }} onClick={() => !salvando && setModalCliente(null)}>
+          <form onSubmit={salvarCliente} onClick={(e) => e.stopPropagation()} className="sx-card" style={{ width: "100%", maxWidth: 440, padding: 24, display: "grid", gap: 16 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{modalCliente.id ? "Editar cliente" : "Novo cliente"}</h3>
+              <button type="button" onClick={() => setModalCliente(null)} className="sx-btn sm" aria-label="Fechar"><X aria-hidden="true" /></button>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-[#424242] mb-1.5">Nome</label>
-              <input autoFocus value={modalCliente.nome} onChange={(e) => setModalCliente((m) => m && ({ ...m, nome: e.target.value }))} placeholder="Ex: Honda" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-[#424242] mb-1.5">Contato</label>
-              <input value={modalCliente.contato} onChange={(e) => setModalCliente((m) => m && ({ ...m, contato: e.target.value }))} placeholder="Pessoa, e-mail ou telefone (opcional)" className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-[#2E7D32] focus:outline-none text-sm" />
-            </div>
-            <button disabled={salvando} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-3 rounded-lg font-medium disabled:opacity-50">
-              {salvando ? "Salvando..." : modalCliente.id ? "Salvar" : "Cadastrar"}
+            <label className="sx-field">Nome
+              <input className="sx-input" autoFocus value={modalCliente.nome} onChange={(e) => setModalCliente((m) => m && ({ ...m, nome: e.target.value }))} placeholder="Ex.: Honda" />
+            </label>
+            <label className="sx-field">Contato
+              <input className="sx-input" value={modalCliente.contato} onChange={(e) => setModalCliente((m) => m && ({ ...m, contato: e.target.value }))} placeholder="Pessoa, e-mail ou telefone (opcional)" />
+            </label>
+            <button type="submit" disabled={salvando} className="sx-btn primary">
+              {salvando ? "Salvando…" : modalCliente.id ? "Salvar" : "Cadastrar"}
             </button>
           </form>
         </div>
       )}
-    </div>
-  );
-}
-
-function Kpi({ icon: Icon, titulo, valor, detalhe, bom, ruim }: {
-  icon: React.ElementType; titulo: string; valor: string; detalhe: string; bom?: boolean; ruim?: boolean;
-}) {
-  const cor = ruim ? "bg-red-50 text-red-600" : bom ? "bg-[#2E7D32]/10 text-[#2E7D32]" : "bg-gray-100 text-[#424242]";
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-      <div className="flex items-center gap-3 mb-2">
-        <span className={`w-9 h-9 rounded-lg flex items-center justify-center ${cor}`}><Icon className="w-4 h-4" /></span>
-        <span className="text-sm text-[#717182]">{titulo}</span>
-      </div>
-      <p className={`text-2xl font-bold ${ruim ? "text-red-600" : "text-[#424242]"}`}>{valor}</p>
-      <p className="text-xs text-[#717182] mt-1">{detalhe}</p>
     </div>
   );
 }

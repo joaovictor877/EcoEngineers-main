@@ -12,6 +12,7 @@ import { Settings } from "./pages/settings";
 import { Clients } from "./pages/clients";
 import { Esteira } from "./pages/esteira";
 import { Users } from "./pages/users";
+import { Financeiro } from "./pages/financeiro";
 import { Layout } from "./components/layout";
 import { canAccess, useCurrentUser } from "./lib/useCurrentUser";
 
@@ -80,6 +81,10 @@ export const router = createBrowserRouter([
       {
         path: "materials",
         Component: () => <RequireRole path="/materials"><ProcessAnalysis /></RequireRole>,
+      },
+      {
+        path: "financeiro",
+        Component: () => <RequireRole path="/financeiro"><Financeiro /></RequireRole>,
       },
       {
         path: "reports",

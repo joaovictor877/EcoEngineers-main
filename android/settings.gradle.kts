@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "EcoEngineersGestor"
+rootProject.name = "SmartIAGestor"
 include(":app")

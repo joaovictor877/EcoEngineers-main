@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 009: clientes, lotes e satisfação
+-- SmartIA — Migration 009: clientes, lotes e satisfação
 -- Visão por cliente (ex: Honda): cada envio é um LOTE de um produto,
 -- de uma safra/lote de produção, com N caixas (uma etiqueta por caixa).
 --   clientes             -> quem recebe (aparece como DESTINO na etiqueta)

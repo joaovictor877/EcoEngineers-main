@@ -3,49 +3,49 @@
 :root {
   --font-size: 16px;
   
-  /* EcoEngineers color palette */
-  --eco-green-dark: #2E7D32;
-  --eco-green-light: #66BB6A;
-  --eco-gray-dark: #424242;
-  --eco-gray-light: #F5F5F5;
+  /* SmartIA (os nomes --eco-* ficam por compatibilidade das classes antigas) */
+  --eco-green-dark: #2F6BFF;
+  --eco-green-light: #22D3EE;
+  --eco-gray-dark: #0F172A;
+  --eco-gray-light: #F2F5FA;
   
   --background: #ffffff;
-  --foreground: #424242;
+  --foreground: #0F172A;
   --card: #ffffff;
-  --card-foreground: #424242;
+  --card-foreground: #0F172A;
   --popover: #ffffff;
-  --popover-foreground: #424242;
-  --primary: #2E7D32;
+  --popover-foreground: #0F172A;
+  --primary: #2F6BFF;
   --primary-foreground: #ffffff;
-  --secondary: #F5F5F5;
-  --secondary-foreground: #424242;
-  --muted: #F5F5F5;
-  --muted-foreground: #717182;
-  --accent: #66BB6A;
-  --accent-foreground: #ffffff;
-  --destructive: #d4183d;
+  --secondary: #F2F5FA;
+  --secondary-foreground: #0F172A;
+  --muted: #F2F5FA;
+  --muted-foreground: #64748B;
+  --accent: #EAF1FF;
+  --accent-foreground: #1E4FD8;
+  --destructive: #F04438;
   --destructive-foreground: #ffffff;
-  --border: rgba(0, 0, 0, 0.1);
+  --border: #E2E8F0;
   --input: transparent;
   --input-background: #f3f3f5;
   --switch-background: #cbced4;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #2E7D32;
-  --chart-1: #2E7D32;
-  --chart-2: #66BB6A;
-  --chart-3: #81C784;
-  --chart-4: #A5D6A7;
-  --chart-5: #C8E6C9;
+  --ring: #2F6BFF;
+  --chart-1: #2F6BFF;
+  --chart-2: #22D3EE;
+  --chart-3: #7C5CFF;
+  --chart-4: #F79009;
+  --chart-5: #F04438;
   --radius: 0.625rem;
-  --sidebar: #2E7D32;
+  --sidebar: #0E1830;
   --sidebar-foreground: #ffffff;
-  --sidebar-primary: #66BB6A;
+  --sidebar-primary: #2F6BFF;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1B5E20;
+  --sidebar-accent: #13203D;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1B5E20;
-  --sidebar-ring: #66BB6A;
+  --sidebar-border: #1E293B;
+  --sidebar-ring: #22D3EE;
 }
 
 .dark {

@@ -1,4 +1,4 @@
-# App Android — EcoEngineers Gestor
+# App Android — SmartIA Gestor
 
 Projeto Android Studio (Kotlin) do app do gestor, previsto no slide 7 da pré-banca.
 

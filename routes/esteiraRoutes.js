@@ -102,7 +102,8 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
           `SELECT t.id, t.iniciado_em, COUNT(v.id) AS caixas,
                   COALESCE(SUM(v.severidade = 'verde'), 0) AS verdes,
                   COALESCE(SUM(v.severidade = 'laranja'), 0) AS laranjas,
-                  COALESCE(SUM(v.severidade = 'vermelho'), 0) AS vermelhos
+                  COALESCE(SUM(v.severidade = 'vermelho'), 0) AS vermelhos,
+                  AVG(v.duracao_ms) AS duracao_media_ms
            FROM esteira_turnos t LEFT JOIN validacoes v ON v.turno_id = t.id
            WHERE t.id = $1 GROUP BY t.id, t.iniciado_em`,
           [s.turno_id]
@@ -121,6 +122,7 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
       turno: turno ? {
         id: turno.id, iniciado_em: turno.iniciado_em, caixas: Number(turno.caixas) || 0,
         verdes: Number(turno.verdes) || 0, laranjas: Number(turno.laranjas) || 0, vermelhos: Number(turno.vermelhos) || 0,
+        duracao_media_ms: turno.duracao_media_ms == null ? null : Math.round(Number(turno.duracao_media_ms)),
       } : null,
       ultima,
       ultimas,
@@ -200,7 +202,8 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
         `SELECT t.id, t.iniciado_em, t.encerrado_em, COUNT(v.id) AS caixas,
                 COALESCE(SUM(v.severidade = 'verde'), 0) AS verdes,
                 COALESCE(SUM(v.severidade = 'laranja'), 0) AS laranjas,
-                COALESCE(SUM(v.severidade = 'vermelho'), 0) AS vermelhos
+                COALESCE(SUM(v.severidade = 'vermelho'), 0) AS vermelhos,
+                AVG(v.duracao_ms) AS duracao_media_ms
          FROM esteira_turnos t LEFT JOIN validacoes v ON v.turno_id = t.id
          GROUP BY t.id, t.iniciado_em, t.encerrado_em
          ORDER BY t.id DESC LIMIT 30`
@@ -208,6 +211,7 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
       res.json(r.rows.map((t) => ({
         ...t, caixas: Number(t.caixas) || 0, verdes: Number(t.verdes) || 0,
         laranjas: Number(t.laranjas) || 0, vermelhos: Number(t.vermelhos) || 0,
+        duracao_media_ms: t.duracao_media_ms == null ? null : Math.round(Number(t.duracao_media_ms)),
       })));
     } catch (err) {
       res.status(500).json({ error: 'Falha ao buscar os turnos' });

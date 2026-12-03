@@ -354,6 +354,7 @@ const analysisRoutes   = require('./routes/analysisRoutes')(dbQuery, dbClient, i
 const clientRoutes     = require('./routes/clientRoutes')(dbQuery, dbClient, io, authMiddleware);
 const esteiraRoutes    = require('./routes/esteiraRoutes')(dbQuery, dbClient, io, authMiddleware);
 const userRoutes       = require('./routes/userRoutes')(dbQuery, dbClient, io, authMiddleware);
+const painelRoutes     = require('./routes/painelRoutes')(dbQuery, authMiddleware);
 app.use('/api/hardware',   hardwareRoutes);
 app.use('/api/cameras',    cameraRoutes);
 app.use('/api/validacoes', validationRoutes);
@@ -362,6 +363,7 @@ app.use('/api/analise',    analysisRoutes);
 app.use('/api',             clientRoutes);
 app.use('/api/esteira',     esteiraRoutes);
 app.use('/api/usuarios',    userRoutes);
+app.use('/api/painel',      painelRoutes);
 
 // Web Push — alerta de caixa reprovada no celular do gestor, mesmo com o app fechado.
 const notificationService = require('./services/notificationService');
@@ -592,7 +594,7 @@ app.get('/api/reports/export/csv', authMiddleware, async (req, res) => {
     ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
 
     const csv = '\uFEFF' + [HEADER.join(';'), ...csvRows].join('\r\n');
-    const filename = `ecoengineers-${new Date().toISOString().slice(0, 10)}.csv`;
+    const filename = `smartia-residuos-${new Date().toISOString().slice(0, 10)}.csv`;
     res.setHeader('Content-Type', 'text/csv;charset=utf-8;');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(csv);
@@ -613,7 +615,7 @@ app.get('/api/reports/export/excel', authMiddleware, async (req, res) => {
     const rows = r.rows;
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'EcoEngineers';
+    wb.creator = 'SmartIA';
     const ws = wb.addWorksheet('Resíduos', { views: [{ state: 'frozen', ySplit: 1 }] });
 
     ws.columns = [
@@ -667,7 +669,7 @@ app.get('/api/reports/export/excel', authMiddleware, async (req, res) => {
       }
     });
 
-    const filename = `ecoengineers-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const filename = `smartia-residuos-${new Date().toISOString().slice(0, 10)}.xlsx`;
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     await wb.xlsx.write(res);
@@ -689,7 +691,7 @@ async function start() {
     await require('./services/migrationRunner').runMigrations(dbClient, databaseUrl, dbSsl);
     await require('./services/notificationService').initPush(dbQuery);
     require('./services/mqttService').start(dbQuery, dbClient, io, httpServer);
-    httpServer.listen(port, () => console.log(`[EcoEngineers] Server running on :${port} | db=${dbClient} schema=${dbSchema} | Socket.IO enabled`));
+    httpServer.listen(port, () => console.log(`[SmartIA] Server running on :${port} | db=${dbClient} schema=${dbSchema} | Socket.IO enabled`));
   } catch (err) {
     console.error('Failed to connect to database on startup:', err.message);
     process.exit(1);

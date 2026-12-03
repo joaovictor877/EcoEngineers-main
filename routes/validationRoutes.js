@@ -279,7 +279,8 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
         `SELECT v.*, p.nome AS produto_nome, p.sku AS produto_sku,
                 e.codigo_qr, e.pedido_referencia, e.volume, u.name AS usuario_nome,
                 l.codigo AS lote_codigo, l.quantidade_caixas AS volumes_total, c.nome AS cliente_nome,
-                pv.nome AS posto_nome, pv.linha AS posto_linha, pv.codigo AS posto_codigo
+                pv.nome AS posto_nome, pv.linha AS posto_linha, pv.codigo AS posto_codigo,
+                a.material_detectado AS ia_item, a.confianca AS ia_confianca
          FROM validacoes v
          LEFT JOIN produtos p ON v.produto_esperado_id = p.id
          LEFT JOIN etiquetas e ON v.etiqueta_id = e.id
@@ -287,6 +288,7 @@ module.exports = function (dbQuery, dbClient, io, authMiddleware) {
          LEFT JOIN clientes c ON l.cliente_id = c.id
          LEFT JOIN users u ON v.usuario_id = u.id
          LEFT JOIN postos_validacao pv ON v.posto_id = pv.id
+         LEFT JOIN analises_ia a ON v.analise_ia_id = a.id
          ORDER BY v.criado_em DESC
          LIMIT 200`
       );

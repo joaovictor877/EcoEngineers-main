@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * EcoEngineers — seed-users.js
+ * SmartIA — seed-users.js
  * Insere (ou atualiza) os 3 usuários padrão do sistema com senhas bcrypt.
  *
  * Usage:

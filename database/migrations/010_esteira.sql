@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 010: controle da esteira
+-- SmartIA — Migration 010: controle da esteira
 --   esteira_turnos  -> cada vez que a máquina é ligada abre um turno; ao
 --                      desligar ele é encerrado (no dia seguinte, ao ligar,
 --                      começa outro e o histórico continua)

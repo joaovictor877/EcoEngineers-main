@@ -15,7 +15,7 @@ export function StatCard({
   icon: Icon,
   trend,
   trendUp = true,
-  iconColor = "bg-[#2E7D32]/10 text-[#2E7D32]",
+  iconColor = "bg-[#2F6BFF]/10 text-[#2F6BFF]",
 }: StatCardProps) {
   return (
     <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
@@ -27,7 +27,7 @@ export function StatCard({
           <span
             className={`text-xs px-2 py-1 rounded-full ${
               trendUp
-                ? "text-[#66BB6A] bg-[#66BB6A]/10"
+                ? "text-[#5B8CFF] bg-[#5B8CFF]/10"
                 : "text-red-500 bg-red-50"
             }`}
           >
@@ -35,8 +35,8 @@ export function StatCard({
           </span>
         )}
       </div>
-      <h3 className="text-sm text-[#717182] mb-1">{title}</h3>
-      <p className="text-2xl font-bold text-[#424242]">{value}</p>
+      <h3 className="text-sm text-[#64748B] mb-1">{title}</h3>
+      <p className="text-2xl font-bold text-[#0F172A]">{value}</p>
     </div>
   );
 }

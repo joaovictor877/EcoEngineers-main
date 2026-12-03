@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * EcoEngineers — create-user.js
+ * SmartIA — create-user.js
  * Creates or updates a user in the MySQL database with a bcrypt-hashed password.
  *
  * Usage:

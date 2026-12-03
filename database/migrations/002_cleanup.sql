@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 002: Limpeza do banco e usuários
+-- SmartIA — Migration 002: Limpeza do banco e usuários
 -- Remove tabelas duplicadas / não usadas
 -- Adiciona colunas de perfil na tabela users
 -- ATENÇÃO: execute APÓS rodar scripts/seed-users.js

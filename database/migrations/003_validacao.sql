@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 003: Posto de Validação de Expedição
+-- SmartIA — Migration 003: Posto de Validação de Expedição
 -- Novo fluxo: item -> câmera + balança + QR Code -> aprovado/reprovado
 -- Não altera as tabelas legadas (materials, wastes, registros_residuos).
 -- Idempotente: seguro rodar mais de uma vez.
@@ -80,37 +80,8 @@ SELECT 'Posto de Embalagem 01', 'Expedição', 'ativo'
 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM postos_validacao WHERE nome = 'Posto de Embalagem 01');
 
--- ── Produtos de exemplo para demonstração ─────────────────────────
-INSERT INTO produtos (sku, nome, categoria, peso_esperado_kg, tolerancia_kg)
-SELECT 'SKU-1001', 'Kit de Engrenagens A', 'Componentes Mecânicos', 2.500, 0.050
-FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM produtos WHERE sku = 'SKU-1001');
-
-INSERT INTO produtos (sku, nome, categoria, peso_esperado_kg, tolerancia_kg)
-SELECT 'SKU-1002', 'Conjunto de Parafusos B', 'Fixadores', 0.800, 0.030
-FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM produtos WHERE sku = 'SKU-1002');
-
-INSERT INTO produtos (sku, nome, categoria, peso_esperado_kg, tolerancia_kg)
-SELECT 'SKU-1003', 'Placa Estampada C', 'Estamparia', 4.200, 0.080
-FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM produtos WHERE sku = 'SKU-1003');
-
--- ── Etiquetas/QR de exemplo, vinculadas aos produtos acima ────────
-INSERT INTO etiquetas (produto_id, codigo_qr, pedido_referencia)
-SELECT p.id, 'ECO-QR-SKU-1001-0001', 'PED-0001'
-FROM produtos p WHERE p.sku = 'SKU-1001'
-  AND NOT EXISTS (SELECT 1 FROM etiquetas WHERE codigo_qr = 'ECO-QR-SKU-1001-0001');
-
-INSERT INTO etiquetas (produto_id, codigo_qr, pedido_referencia)
-SELECT p.id, 'ECO-QR-SKU-1002-0001', 'PED-0002'
-FROM produtos p WHERE p.sku = 'SKU-1002'
-  AND NOT EXISTS (SELECT 1 FROM etiquetas WHERE codigo_qr = 'ECO-QR-SKU-1002-0001');
-
-INSERT INTO etiquetas (produto_id, codigo_qr, pedido_referencia)
-SELECT p.id, 'ECO-QR-SKU-1003-0001', 'PED-0003'
-FROM produtos p WHERE p.sku = 'SKU-1003'
-  AND NOT EXISTS (SELECT 1 FROM etiquetas WHERE codigo_qr = 'ECO-QR-SKU-1003-0001');
+-- (Produtos e etiquetas de exemplo removidos: os dados de exemplo ficam
+-- só no modo Demonstração do site. Ver migration 012.)
 
 SET FOREIGN_KEY_CHECKS = 1;
 

@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 008: itens da arquitetura da pré-banca
+-- SmartIA — Migration 008: itens da arquitetura da pré-banca
 -- 1) postos_validacao.linha/codigo — identifica linha e posto, usados
 --    no tópico MQTT <linha>/<posto>/validacao (ex: linha-01/posto-03).
 -- 2) validacoes: retenção da caixa (status_entrega = 'retido'), origem do

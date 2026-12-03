@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Recycle, Eye, EyeOff } from "lucide-react";
+import { Box, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import api from "../lib/api";
 
@@ -51,28 +51,28 @@ export function Login() {
     }
   };
 
-  const fieldBase = "w-full px-4 py-3 rounded-lg bg-[#F5F5F5] border focus:outline-none focus:ring-2 transition-all";
-  const fieldOk   = `${fieldBase} border-transparent focus:border-[#2E7D32] focus:ring-[#2E7D32]/20`;
+  const fieldBase = "w-full px-4 py-3 rounded-lg bg-[#F2F5FA] border focus:outline-none focus:ring-2 transition-all";
+  const fieldOk   = `${fieldBase} border-transparent focus:border-[#2F6BFF] focus:ring-[#2F6BFF]/20`;
   const fieldErr  = `${fieldBase} border-red-400 focus:border-red-500 focus:ring-red-200 bg-red-50`;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#2E7D32] to-[#66BB6A] flex items-center justify-center p-4">
+    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "radial-gradient(1200px 600px at 20% -10%, rgba(47,107,255,.35), transparent 60%), linear-gradient(180deg, #0B1220 0%, #0E1830 55%, #0B1428 100%)" }}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 bg-[#2E7D32] rounded-2xl flex items-center justify-center mb-4 shadow-lg">
-            <Recycle className="w-10 h-10 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#424242]">EcoEngineers</h1>
-          <p className="text-sm text-[#717182] mt-1">Sistema de Logística Reversa</p>
+          <span className="sx-logo" style={{ width: 56, height: 56, borderRadius: 16, marginBottom: 16 }}>
+            <Box aria-hidden="true" style={{ width: 28, height: 28 }} />
+          </span>
+          <h1 className="text-2xl font-bold text-[#0F172A]">SmartIA</h1>
+          <p className="text-sm text-[#64748B] mt-1">Conferência de Expedição</p>
         </div>
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-[#424242] mb-2">
-              Email
+            <label htmlFor="email" className="block text-sm font-medium text-[#0F172A] mb-2">
+              E-mail
             </label>
             <input
               id="email"
@@ -94,7 +94,7 @@ export function Login() {
 
           {/* Password */}
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-[#424242] mb-2">
+            <label htmlFor="password" className="block text-sm font-medium text-[#0F172A] mb-2">
               Senha
             </label>
             <div className="relative">
@@ -111,7 +111,7 @@ export function Login() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#717182] hover:text-[#424242] transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors"
                 tabIndex={-1}
                 aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
               >
@@ -129,7 +129,7 @@ export function Login() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] disabled:opacity-60 disabled:cursor-not-allowed text-white py-3 rounded-lg transition-colors font-medium flex items-center justify-center gap-2"
+            className="sx-btn primary w-full" style={{ minHeight: 48 }}
           >
             {isLoading && (
               <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
@@ -142,8 +142,8 @@ export function Login() {
         </form>
 
         {/* Footer */}
-        <div className="mt-8 pt-6 border-t border-[#F5F5F5] text-center">
-          <p className="text-xs text-[#717182]">Gestão de Resíduos Industriais</p>
+        <div className="mt-8 pt-6 border-t border-[#F2F5FA] text-center">
+          <p className="text-xs text-[#64748B]">© 2026 SmartIA</p>
         </div>
       </div>
     </div>

@@ -278,12 +278,7 @@ export function ValidationStation() {
   const podeValidar = !isValidating && (balancaAtiva || pesoManual) && !!peso;
 
   return (
-    <div className="p-4 lg:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Posto de Validação</h1>
-        <p className="text-[#717182]">Imagem + peso + QR Code cruzados antes do despacho — caixa divergente fica retida</p>
-      </div>
-
+    <div>
       {/* Hardware status — sempre visível, independente do painel em foco */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         {hwItems.map(({ label, icon: Icon, key }) => (
@@ -298,7 +293,7 @@ export function ValidationStation() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3 mb-6">
-        <button onClick={conectarHardware} className="bg-[#66BB6A] hover:bg-[#4CAF50] text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+        <button onClick={conectarHardware} className="bg-[#5B8CFF] hover:bg-[#2F6BFF] text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
           <Wifi className="w-4 h-4" /> Conectar ESP32 + Arduino
         </button>
         {calibracaoValida && (
@@ -308,8 +303,8 @@ export function ValidationStation() {
           </span>
         )}
         {postoAtual?.linha && postoAtual?.codigo && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono bg-white border border-gray-100 text-[#424242]" title="Tópico MQTT deste posto">
-            <Radio className="w-3.5 h-3.5 text-[#2E7D32]" /> {postoAtual.linha}/{postoAtual.codigo}/validacao
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono bg-white border border-gray-100 text-[#0F172A]" title="Tópico MQTT deste posto">
+            <Radio className="w-3.5 h-3.5 text-[#2F6BFF]" /> {postoAtual.linha}/{postoAtual.codigo}/validacao
           </span>
         )}
       </div>
@@ -321,7 +316,7 @@ export function ValidationStation() {
             <button
               onClick={() => setFocusedPanel("camera")}
               className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
-                focusedPanel === "camera" ? "bg-[#2E7D32] text-white" : "text-[#717182] hover:bg-gray-50"
+                focusedPanel === "camera" ? "bg-[#2F6BFF] text-white" : "text-[#64748B] hover:bg-gray-50"
               }`}
             >
               <Camera className="w-4 h-4" /> Câmera
@@ -329,7 +324,7 @@ export function ValidationStation() {
             <button
               onClick={() => setFocusedPanel("balanca")}
               className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
-                focusedPanel === "balanca" ? "bg-[#2E7D32] text-white" : "text-[#717182] hover:bg-gray-50"
+                focusedPanel === "balanca" ? "bg-[#2F6BFF] text-white" : "text-[#64748B] hover:bg-gray-50"
               }`}
             >
               <Activity className="w-4 h-4" /> Balança
@@ -339,8 +334,8 @@ export function ValidationStation() {
           {focusedPanel === "camera" ? (
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-                <h3 className="font-semibold text-[#424242] flex items-center gap-2 text-sm">
-                  <Camera className="w-4 h-4 text-[#2E7D32]" /> Câmera do Posto
+                <h3 className="font-semibold text-[#0F172A] flex items-center gap-2 text-sm">
+                  <Camera className="w-4 h-4 text-[#2F6BFF]" /> Câmera do Posto
                 </h3>
                 {hwStatus.camera === "ativa" && (
                   <span className="flex items-center gap-1 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
@@ -373,8 +368,8 @@ export function ValidationStation() {
               </div>
               {cameras.length > 1 && (
                 <div className="p-4">
-                  <label className="block text-xs font-medium text-[#717182] mb-1">Câmera</label>
-                  <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-transparent bg-[#F5F5F5] focus:border-[#2E7D32] focus:outline-none text-sm">
+                  <label className="block text-xs font-medium text-[#64748B] mb-1">Câmera</label>
+                  <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-transparent bg-[#F2F5FA] focus:border-[#2F6BFF] focus:outline-none text-sm">
                     {cameras.map((c) => (
                       <option key={c.id} value={String(c.id)}>{c.nome}</option>
                     ))}
@@ -382,7 +377,7 @@ export function ValidationStation() {
                 </div>
               )}
               {cameraAtual && cameras.length === 1 && (
-                <p className="px-4 py-3 text-xs text-[#717182]">
+                <p className="px-4 py-3 text-xs text-[#64748B]">
                   {cameraAtual.nome} · {cameraAtual.modo_conexao === "push" ? "ponte local" : "acesso direto"}
                 </p>
               )}
@@ -404,8 +399,8 @@ export function ValidationStation() {
 
           {focusedPanel === "balanca" ? (
             <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
-              <h3 className="font-semibold text-[#424242] flex items-center gap-2 text-sm">
-                <Activity className="w-4 h-4 text-[#2E7D32]" /> Peso Medido (kg)
+              <h3 className="font-semibold text-[#0F172A] flex items-center gap-2 text-sm">
+                <Activity className="w-4 h-4 text-[#2F6BFF]" /> Peso Medido (kg)
                 {balancaAtiva && !pesoManual && <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-normal">da balança</span>}
                 {pesoManual && <span className="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-normal">manual</span>}
               </h3>
@@ -415,29 +410,29 @@ export function ValidationStation() {
                   readOnly={!pesoManual}
                   onChange={(e) => setPeso(e.target.value.replace(".", ","))}
                   placeholder={pesoManual ? "0,000" : "aguardando balança"}
-                  className={`w-full px-4 py-3 pr-10 rounded-lg border border-transparent focus:border-[#2E7D32] focus:outline-none transition-all ${pesoManual ? "bg-amber-50" : "bg-[#F5F5F5] cursor-not-allowed"}`}
+                  className={`w-full px-4 py-3 pr-10 rounded-lg border border-transparent focus:border-[#2F6BFF] focus:outline-none transition-all ${pesoManual ? "bg-amber-50" : "bg-[#F2F5FA] cursor-not-allowed"}`}
                 />
-                {pesoManual ? <Unlock className="w-4 h-4 absolute right-3 top-3.5 text-amber-600" /> : <Lock className="w-4 h-4 absolute right-3 top-3.5 text-[#717182]" />}
+                {pesoManual ? <Unlock className="w-4 h-4 absolute right-3 top-3.5 text-amber-600" /> : <Lock className="w-4 h-4 absolute right-3 top-3.5 text-[#64748B]" />}
               </div>
-              <label className="flex items-start gap-2 text-xs text-[#717182] cursor-pointer">
+              <label className="flex items-start gap-2 text-xs text-[#64748B] cursor-pointer">
                 <input type="checkbox" checked={pesoManual} onChange={(e) => setPesoManual(e.target.checked)} className="mt-0.5" />
                 Liberar digitação manual (fica registrado na validação como "peso manual")
               </label>
 
               <div className="border-t border-gray-100 pt-3 space-y-2">
-                <p className="text-xs font-semibold text-[#424242] flex items-center gap-1.5"><Scale className="w-3.5 h-3.5" /> Calibração contra massa padrão</p>
-                <p className="text-xs text-[#717182]">Coloque uma massa conhecida na balança vazia e registre. Erro aceito: até 1%.</p>
+                <p className="text-xs font-semibold text-[#0F172A] flex items-center gap-1.5"><Scale className="w-3.5 h-3.5" /> Calibração contra massa padrão</p>
+                <p className="text-xs text-[#64748B]">Coloque uma massa conhecida na balança vazia e registre. Erro aceito: até 1%.</p>
                 <div className="flex gap-2">
                   <input
                     type="text" inputMode="decimal" value={massaPadrao}
                     onChange={(e) => setMassaPadrao(e.target.value.replace(".", ","))}
-                    className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none text-sm"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none text-sm"
                     aria-label="Massa padrão (kg)"
                   />
                   <button
                     onClick={registrarCalibracao}
                     disabled={calibrando}
-                    className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-2 rounded-lg text-xs font-medium disabled:opacity-60 flex-shrink-0"
+                    className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-3 py-2 rounded-lg text-xs font-medium disabled:opacity-60 flex-shrink-0"
                   >
                     {calibrando ? "..." : "Registrar"}
                   </button>
@@ -463,8 +458,8 @@ export function ValidationStation() {
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 space-y-3">
             {postos.length > 0 && (
               <div>
-                <label className="block text-xs font-medium text-[#717182] mb-1">Posto</label>
-                <select value={postoId} onChange={(e) => setPostoId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-transparent bg-[#F5F5F5] focus:border-[#2E7D32] focus:outline-none text-sm">
+                <label className="block text-xs font-medium text-[#64748B] mb-1">Posto</label>
+                <select value={postoId} onChange={(e) => setPostoId(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-transparent bg-[#F2F5FA] focus:border-[#2F6BFF] focus:outline-none text-sm">
                   {postos.map((p) => (
                     <option key={p.id} value={String(p.id)}>
                       {p.nome}{p.linha && p.codigo ? ` · ${p.linha}/${p.codigo}` : ""}
@@ -474,24 +469,24 @@ export function ValidationStation() {
               </div>
             )}
 
-            <label className="flex items-start gap-2 text-xs text-[#424242] cursor-pointer">
+            <label className="flex items-start gap-2 text-xs text-[#0F172A] cursor-pointer">
               <input type="checkbox" checked={autoValidar} onChange={(e) => setAutoValidar(e.target.checked)} className="mt-0.5" />
               <span>
                 <span className="font-semibold">Validação automática</span>
-                <span className="block text-[#717182]">Valida sozinho quando a caixa é colocada e o peso estabiliza (câmera conectada).</span>
+                <span className="block text-[#64748B]">Valida sozinho quando a caixa é colocada e o peso estabiliza (câmera conectada).</span>
               </span>
             </label>
 
             <button
               onClick={() => validarItem()}
               disabled={!podeValidar}
-              className="w-full bg-gradient-to-r from-[#2E7D32] to-[#66BB6A] hover:from-[#1B5E20] hover:to-[#4CAF50] text-white py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full bg-gradient-to-r from-[#2F6BFF] to-[#5B8CFF] hover:from-[#1E4FD8] hover:to-[#2F6BFF] text-white py-3 rounded-lg font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {isValidating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ScanLine className="w-4 h-4" />}
               {isValidating ? "Validando..." : "Capturar e Validar"}
             </button>
             {!balancaAtiva && !pesoManual && (
-              <p className="text-xs text-[#717182] text-center">Aguardando leitura da balança.</p>
+              <p className="text-xs text-[#64748B] text-center">Aguardando leitura da balança.</p>
             )}
           </div>
         </div>
@@ -511,10 +506,10 @@ export function ValidationStation() {
                     {resultado.resultado === "aprovado" ? "Aprovada — liberada para despacho" : "Reprovada — caixa retida no posto"}
                   </p>
                   {resultado.motivo_divergencia && (
-                    <p className="text-sm text-[#717182] mt-0.5">{resultado.motivo_divergencia}</p>
+                    <p className="text-sm text-[#64748B] mt-0.5">{resultado.motivo_divergencia}</p>
                   )}
                   {resultado.cliente_nome && (
-                    <p className="text-sm font-semibold text-[#424242] mt-1">
+                    <p className="text-sm font-semibold text-[#0F172A] mt-1">
                       Destino {resultado.cliente_nome} · Lote {resultado.lote_codigo} · Caixa {resultado.volume} de {resultado.volumes_total}
                     </p>
                   )}
@@ -544,22 +539,22 @@ export function ValidationStation() {
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div>
-                  <p className="text-xs text-[#717182] flex items-center gap-1"><PackageSearch className="w-3 h-3" /> Produto</p>
-                  <p className="font-semibold text-[#424242]">{resultado.produto_nome || "Não identificado"}</p>
-                  {resultado.produto_sku && <p className="text-xs text-[#717182]">{resultado.produto_sku}</p>}
+                  <p className="text-xs text-[#64748B] flex items-center gap-1"><PackageSearch className="w-3 h-3" /> Produto</p>
+                  <p className="font-semibold text-[#0F172A]">{resultado.produto_nome || "Não identificado"}</p>
+                  {resultado.produto_sku && <p className="text-xs text-[#64748B]">{resultado.produto_sku}</p>}
                 </div>
                 <div>
-                  <p className="text-xs text-[#717182] flex items-center gap-1"><QrCode className="w-3 h-3" /> Caixa (QR)</p>
-                  <p className="font-mono text-xs text-[#424242] break-all">{resultado.qrcode_lido || "—"}</p>
+                  <p className="text-xs text-[#64748B] flex items-center gap-1"><QrCode className="w-3 h-3" /> Caixa (QR)</p>
+                  <p className="font-mono text-xs text-[#0F172A] break-all">{resultado.qrcode_lido || "—"}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#717182]">Peso Medido</p>
-                  <p className="font-semibold text-[#424242]">{kg(resultado.peso_medido)} kg</p>
-                  <p className="text-xs text-[#717182]">{resultado.origem_peso === "manual" ? "digitado" : "da balança"}</p>
+                  <p className="text-xs text-[#64748B]">Peso Medido</p>
+                  <p className="font-semibold text-[#0F172A]">{kg(resultado.peso_medido)} kg</p>
+                  <p className="text-xs text-[#64748B]">{resultado.origem_peso === "manual" ? "digitado" : "da balança"}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#717182]">Verificação da imagem</p>
-                  <p className="text-[#424242] text-xs">
+                  <p className="text-xs text-[#64748B]">Verificação da imagem</p>
+                  <p className="text-[#0F172A] text-xs">
                     {resultado.verificacao_imagem
                       ? `${resultado.verificacao_imagem.observacao || (resultado.verificacao_imagem.confere ? "Confere" : "Não confere")} (${resultado.verificacao_imagem.confianca.toFixed(0)}%)`
                       : "Não verificada"}
@@ -582,7 +577,7 @@ export function ValidationStation() {
               )}
             </div>
           ) : (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-10 text-center text-[#717182]">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-10 text-center text-[#64748B]">
               <ScanLine className="w-10 h-10 mx-auto mb-2 opacity-30" />
               <p className="text-sm">Com a câmera ao vivo e a balança lendo, clique em "Capturar e Validar" — ou ligue a validação automática.</p>
             </div>
@@ -590,38 +585,38 @@ export function ValidationStation() {
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-4 py-3 border-b border-gray-100">
-              <h3 className="font-semibold text-[#424242] text-sm">Últimas Validações</h3>
+              <h3 className="font-semibold text-[#0F172A] text-sm">Últimas Validações</h3>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-[#F5F5F5]">
+                <thead className="bg-[#F2F5FA]">
                   <tr>
-                    <th className="px-4 py-2 text-left font-semibold text-[#424242]">Produto</th>
-                    <th className="px-4 py-2 text-left font-semibold text-[#424242]">Peso</th>
-                    <th className="px-4 py-2 text-left font-semibold text-[#424242]">Resultado</th>
-                    <th className="px-4 py-2 text-left font-semibold text-[#424242]">Origem</th>
-                    <th className="px-4 py-2 text-left font-semibold text-[#424242]">Data</th>
+                    <th className="px-4 py-2 text-left font-semibold text-[#0F172A]">Produto</th>
+                    <th className="px-4 py-2 text-left font-semibold text-[#0F172A]">Peso</th>
+                    <th className="px-4 py-2 text-left font-semibold text-[#0F172A]">Resultado</th>
+                    <th className="px-4 py-2 text-left font-semibold text-[#0F172A]">Origem</th>
+                    <th className="px-4 py-2 text-left font-semibold text-[#0F172A]">Data</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {historico.length === 0 ? (
-                    <tr><td colSpan={5} className="text-center py-8 text-[#717182]">Nenhuma validação registrada ainda.</td></tr>
+                    <tr><td colSpan={5} className="text-center py-8 text-[#64748B]">Nenhuma validação registrada ainda.</td></tr>
                   ) : historico.map((v) => (
                     <tr key={v.id}>
-                      <td className="px-4 py-2 text-[#424242]">
+                      <td className="px-4 py-2 text-[#0F172A]">
                         {v.produto_nome || "—"}
-                        {v.cliente_nome && <span className="block text-xs text-[#717182]">{v.cliente_nome} · cx {v.volume}/{v.volumes_total}</span>}
+                        {v.cliente_nome && <span className="block text-xs text-[#64748B]">{v.cliente_nome} · cx {v.volume}/{v.volumes_total}</span>}
                       </td>
-                      <td className="px-4 py-2 text-[#424242]">{kg(v.peso_medido)} kg</td>
+                      <td className="px-4 py-2 text-[#0F172A]">{kg(v.peso_medido)} kg</td>
                       <td className="px-4 py-2">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${v.resultado === "aprovado" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"}`}>
                           {v.resultado === "aprovado" ? "Aprovado" : "Retida"}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-xs text-[#717182]">
+                      <td className="px-4 py-2 text-xs text-[#64748B]">
                         {v.origem === "mqtt" ? "Posto (MQTT)" : "Web"}{v.origem_peso === "manual" ? " · manual" : ""}
                       </td>
-                      <td className="px-4 py-2 text-[#717182]">{new Date(v.criado_em).toLocaleString("pt-BR")}</td>
+                      <td className="px-4 py-2 text-[#64748B]">{new Date(v.criado_em).toLocaleString("pt-BR")}</td>
                     </tr>
                   ))}
                 </tbody>

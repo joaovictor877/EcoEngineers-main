@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 006: Modo de conexão da câmera (pull/push)
+-- SmartIA — Migration 006: Modo de conexão da câmera (pull/push)
 -- pull = servidor acessa a câmera direto (mesma rede)
 -- push = a câmera/ponte local envia os frames pro servidor (Azure/nuvem,
 --        quando o servidor NÃO está na mesma rede da câmera)

@@ -1,392 +1,145 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import {
-  TrendingUp,
-  Recycle,
-  DollarSign,
-  Leaf,
-  Brain,
-  Activity,
-  CheckCircle,
-  Cpu,
-  ScanLine,
-  XCircle,
-  TrendingDown,
-  Wallet,
-  ShieldCheck,
-  AlertTriangle,
-} from "lucide-react";
-import {
-  PieChart,
-  Pie,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
-import { StatCard } from "../components/stat-card";
-import api from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { Package, CheckCircle2, XCircle, Timer, Factory, AlertTriangle, ArrowRight } from "lucide-react";
+import { Card, Kpi, ResultadoBadge, Button, Leds, Row, Empty, Badge } from "../components/smartia/ui";
+import { LineArea } from "../components/smartia/charts";
+import { useDemo } from "../lib/demo";
+import { DEMO } from "../lib/demoData";
+import { usePainel } from "../lib/painel";
+import { useEsteira, ESTADO_TEXTO } from "../lib/esteira";
+import { n0, n1, kg, hora } from "../lib/fmt";
+import { useFinanceiro, montarFinanceiro, brl } from "../lib/financeiro";
 
-interface DashStats {
-  total_kg: number;
-  reused_kg: number;
-  by_material: { name: string; total: number }[];
-  prejuizo_descarte_total: number;
-  custo_reaproveitamento_total: number;
-  economia_reaproveitamento_total: number;
-}
-
-interface IaStats {
-  total_deteccoes: number;
-  confianca_media: number;
-  ultimo_material: string;
-  por_material: { material_detectado: string; quantidade: number }[];
-}
-
-interface ValidacaoStats {
-  total: number;
-  aprovadas: number;
-  reprovadas: number;
-  reprovadas_abertas: number;
-  taxa_aprovacao: number;
-}
-
-interface ProcessoStats {
-  taxa_desperdicio_real: number;
-  taxa_prejuizo_evitado: number;
-  taxa_perda_simulada_sem_processo: number;
-}
-
-const COLORS = ["#2E7D32", "#66BB6A", "#81C784", "#A5D6A7", "#C8E6C9", "#F9A825", "#0288D1", "#7B1FA2"];
-
-function fmt(v: number | null | undefined) {
-  if (!v) return "0";
-  if (v >= 1000) return `${(v / 1000).toFixed(1).replace(".", ",")}t`;
-  return v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-}
+const COMO_FUNCIONA = [
+  { t: "Caixa no sensor", d: "O sensor de presença para a esteira quando a caixa chega no posto." },
+  { t: "Pesagem", d: "A balança mede o peso e compara com o peso cadastrado do produto, dentro da tolerância." },
+  { t: "Foto e IA", d: "A câmera fotografa a caixa e a IA confere se o item é o mesmo da etiqueta." },
+  { t: "Decisão", d: "Peso, imagem e QR code batendo, a caixa segue. Se não, fica retida para correção." },
+];
 
 export function Dashboard() {
-  const [stats, setStats] = useState<DashStats | null>(null);
-  const [iaStats, setIaStats] = useState<IaStats | null>(null);
-  const [validacaoStats, setValidacaoStats] = useState<ValidacaoStats | null>(null);
-  const [processoStats, setProcessoStats] = useState<ProcessoStats | null>(null);
+  const { demo } = useDemo();
+  const navigate = useNavigate();
+  const { dados, erro } = usePainel(!demo);
+  const est = useEsteira(!demo);
+  const finReal = useFinanceiro(!demo);
+  const fin = demo ? montarFinanceiro(DEMO.financeiro.meses, { valor_em_risco: DEMO.financeiro.valor_em_risco }) : finReal.dados;
 
-  useEffect(() => {
-    api.get<DashStats>("/api/dashboard/stats")
-      .then((r) => setStats(r.data))
-      .catch(() => {/* silently keep null */});
-    api.get<IaStats>("/api/dashboard/stats/ia")
-      .then((r) => setIaStats(r.data))
-      .catch(() => {});
-    api.get<ValidacaoStats>("/api/validacoes/stats")
-      .then((r) => setValidacaoStats(r.data))
-      .catch(() => {});
-    api.get<ProcessoStats>("/api/analise/processo")
-      .then((r) => setProcessoStats(r.data))
-      .catch(() => {});
-  }, []);
+  // Os mesmos campos, vindos do exemplo ou do banco
+  const hoje = demo ? DEMO.dashboard.hoje : dados?.hoje;
+  const porHora = demo ? DEMO.dashboard.porHora : dados?.hoje.por_hora ?? [];
+  const ultimas = demo
+    ? DEMO.registros.slice(0, 5).map((r) => ({ id: r.id, produto: r.produto, peso: r.peso, resultado: r.resultado, quando: r.data }))
+    : (dados?.registros ?? []).slice(0, 5).map((r) => ({ id: r.id, produto: r.produto, peso: r.peso, resultado: r.resultado, quando: r.criado_em }));
+  const alertas = demo
+    ? DEMO.dashboard.alertas
+    : (dados?.alertas ?? []).map((a) => ({ titulo: a.titulo, detalhe: a.detalhe || "", hora: hora(a.criado_em), tom: "err" as const }));
 
-  const totalKg  = stats?.total_kg  ?? 0;
-  const reusedKg = stats?.reused_kg ?? 0;
-  const reuseRate = totalKg > 0 ? ((reusedKg / totalKg) * 100).toFixed(0) : "0";
-
-  const prejuizoDescarte = stats?.prejuizo_descarte_total ?? 0;
-  const custoReaproveitamento = stats?.custo_reaproveitamento_total ?? 0;
-  const economiaReaproveitamento = stats?.economia_reaproveitamento_total ?? 0;
-
-  const fmtR$ = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-  const materialPieData = (stats?.by_material ?? []).slice(0, 6).map((m, i) => ({
-    name: m.name, value: Math.round(Number(m.total)), color: COLORS[i % COLORS.length],
-  }));
-
-  const iaBarData = (iaStats?.por_material ?? []).map((m) => ({
-    material: (m.material_detectado || "?").split(" ").slice(0, 2).join(" "),
-    deteccoes: Number(m.quantidade),
-  }));
+  const e = est.state;
+  const posto = demo ? DEMO.esteira.posto : e?.posto?.nome || "Posto de Embalagem";
+  const estado = demo ? ESTADO_TEXTO[DEMO.esteira.estado] : e ? ESTADO_TEXTO[e.estado] : "—";
+  const led = demo ? DEMO.esteira.led : e?.led;
+  const turnoCaixas = demo ? DEMO.esteira.turno.caixas : e?.turno?.caixas;
+  const peso = demo ? DEMO.esteira.balanca.peso : e?.dispositivos.balanca.peso;
+  const motorTexto = demo
+    ? DEMO.esteira.motor.estado
+    : e ? (e.dispositivos.motor.online ? (e.dispositivos.motor.rodando ? "Girando" : "Parado") : "Offline") : "—";
 
   return (
-    <div className="p-4 lg:p-8">
-      {/* Header */}
-      <div className="mb-6 lg:mb-8">
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-2">
-          Dashboard ESG
-        </h1>
-        <p className="text-sm lg:text-base text-[#717182]">
-          Indicadores de sustentabilidade e gestão de resíduos
-        </p>
+    <div className="sx-stack">
+      {erro && !demo && <p className="sx-note" role="alert" style={{ color: "#B42318" }}>{erro}</p>}
+
+      <div className="sx-grid sx-g4">
+        <Kpi icon={Package} tone="blue" label="Caixas conferidas hoje" value={n0(hoje?.total)} sub="Desde o início do dia" />
+        <Kpi icon={CheckCircle2} tone="green" label="Taxa de aprovação" value={n1(hoje?.taxa_aprovacao)} unit="%"
+          sub={hoje ? `${n0(hoje.aprovadas)} aprovadas` : undefined} />
+        <Kpi icon={XCircle} tone="red" label="Reprovadas hoje" value={n0(hoje?.reprovadas)} sub="Retidas para correção" />
+        <Kpi icon={Timer} tone="violet" label="Tempo médio por caixa" value={n1(hoje?.tempo_medio_s)} unit="s"
+          sub={hoje?.tempo_medio_s == null && !demo ? "Medido nas caixas da esteira (do sensor à decisão)" : "Do sensor até a decisão"} />
       </div>
 
-      {/* Posto de Validação */}
-      <div className="mb-6 lg:mb-8">
-        <div className="flex items-center gap-2 mb-4">
-          <ScanLine className="w-6 h-6 text-[#2E7D32]" />
-          <h2 className="text-xl font-bold text-[#424242]">Posto de Validação</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          <StatCard
-            title="Itens Validados"
-            value={String(validacaoStats?.total ?? 0)}
-            icon={ScanLine}
-            trend={validacaoStats?.total ? "Total no posto" : "Aguardando dados"}
-            trendUp={true}
-            iconColor="bg-blue-100 text-blue-700"
-          />
-          <StatCard
-            title="Taxa de Aprovação"
-            value={`${validacaoStats?.taxa_aprovacao ?? 0}%`}
-            icon={CheckCircle}
-            trend={`${validacaoStats?.aprovadas ?? 0} aprovados`}
-            trendUp={true}
-            iconColor="bg-green-100 text-green-700"
-          />
-          <StatCard
-            title="Reprovações"
-            value={String(validacaoStats?.reprovadas ?? 0)}
-            icon={XCircle}
-            trend="Divergência peso/QR/imagem"
-            trendUp={false}
-            iconColor="bg-red-100 text-red-700"
-          />
-          <Link to="/tracking" className="block">
-            <StatCard
-              title="Problemas em Aberto"
-              value={String(validacaoStats?.reprovadas_abertas ?? 0)}
-              icon={AlertTriangle}
-              trend={(validacaoStats?.reprovadas_abertas ?? 0) > 0 ? "Corrija antes de expedir →" : "Nenhum pendente"}
-              trendUp={(validacaoStats?.reprovadas_abertas ?? 0) === 0}
-              iconColor="bg-amber-100 text-amber-700"
-            />
-          </Link>
-        </div>
-      </div>
+      <div className="sx-grid sx-g-2-1">
+        <Card title="Validações por hora" subtitle="Caixas conferidas em cada hora de hoje">
+          <LineArea data={porHora} height={300} vazio="Nenhuma caixa conferida hoje." />
+        </Card>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6 lg:mb-8">
-        <StatCard
-          title="Total de Resíduos Gerados"
-          value={`${fmt(totalKg)} kg`}
-          icon={TrendingUp}
-          trend={totalKg > 0 ? "Período atual" : "Aguardando dados"}
-          trendUp={true}
-        />
-        <StatCard
-          title="Material Reaproveitado"
-          value={`${fmt(reusedKg)} kg`}
-          icon={Recycle}
-          trend={reusedKg > 0 ? "Confirmado" : "Aguardando dados"}
-          trendUp={true}
-          iconColor="bg-[#66BB6A]/10 text-[#66BB6A]"
-        />
-        <StatCard
-          title="Economia Gerada"
-          value={fmtR$(economiaReaproveitamento)}
-          icon={DollarSign}
-          trend="Economia líquida do reaproveitamento"
-          trendUp={true}
-        />
-        <StatCard
-          title="Redução de Impacto Ambiental"
-          value={`${reuseRate}%`}
-          icon={Leaf}
-          trend="Taxa de reaproveitamento"
-          trendUp={true}
-          iconColor="bg-[#66BB6A]/10 text-[#66BB6A]"
-        />
-      </div>
-
-      {/* Impacto Financeiro */}
-      <div className="mb-6 lg:mb-8">
-        <div className="flex items-center gap-2 mb-4">
-          <Wallet className="w-6 h-6 text-[#2E7D32]" />
-          <h2 className="text-xl font-bold text-[#424242]">Impacto Financeiro do Reaproveitamento</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
-          <StatCard
-            title="Prejuízo por Descarte"
-            value={fmtR$(prejuizoDescarte)}
-            icon={TrendingDown}
-            trend="Valor perdido ao descartar peças"
-            trendUp={false}
-            iconColor="bg-red-100 text-red-700"
-          />
-          <StatCard
-            title="Custo de Reaproveitamento"
-            value={fmtR$(custoReaproveitamento)}
-            icon={Wallet}
-            trend="Investido em reprocessar material"
-            trendUp={true}
-            iconColor="bg-orange-100 text-orange-700"
-          />
-          <StatCard
-            title="Economia Líquida"
-            value={fmtR$(economiaReaproveitamento)}
-            icon={DollarSign}
-            trend="Valor de mercado − custo de reaproveitamento"
-            trendUp={true}
-            iconColor="bg-green-100 text-green-700"
-          />
-        </div>
-      </div>
-
-      {/* Análise do Processo */}
-      <div className="mb-6 lg:mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-[#2E7D32]" />
-            <h2 className="text-xl font-bold text-[#424242]">Análise do Processo</h2>
-          </div>
-          <Link to="/materials" className="text-sm text-[#2E7D32] hover:underline">Ver detalhes e projeções →</Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
-          <StatCard
-            title="Taxa de Desperdício Real"
-            value={`${processoStats?.taxa_desperdicio_real ?? 0}%`}
-            icon={TrendingDown}
-            trend="Do valor total em risco"
-            trendUp={false}
-            iconColor="bg-red-100 text-red-700"
-          />
-          <StatCard
-            title="Taxa de Prejuízo Evitado"
-            value={`${processoStats?.taxa_prejuizo_evitado ?? 0}%`}
-            icon={ShieldCheck}
-            trend="Graças ao reaproveitamento"
-            trendUp={true}
-            iconColor="bg-[#66BB6A]/10 text-[#66BB6A]"
-          />
-          <StatCard
-            title="Desperdício Simulado sem o Processo"
-            value={`${processoStats?.taxa_perda_simulada_sem_processo ?? 0}%`}
-            icon={TrendingDown}
-            trend="Cenário sem reaproveitamento"
-            trendUp={false}
-            iconColor="bg-orange-100 text-orange-700"
-          />
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Pie Chart - Tipos de Materiais */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-          <h3 className="text-lg font-semibold text-[#424242] mb-6">
-            Tipos de Materiais
-          </h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={materialPieData.length ? materialPieData : [{ name: "Sem dados", value: 1, color: "#e0e0e0" }]}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, percent }) =>
-                  percent > 0.05 ? `${name} ${(percent * 100).toFixed(0)}%` : ""
-                }
-                outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {(materialPieData.length ? materialPieData : [{ color: "#e0e0e0" }]).map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip formatter={(v: number) => `${v.toLocaleString("pt-BR")} kg`} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Bar Chart - by material */}
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-          <h3 className="text-lg font-semibold text-[#424242] mb-6">
-            Resíduos por Material (kg)
-          </h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={materialPieData.length ? materialPieData.map(m => ({ setor: m.name, residuos: m.value })) : []}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="setor" stroke="#717182" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#717182" tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(v: number) => `${v.toLocaleString("pt-BR")} kg`} />
-              <Bar dataKey="residuos" fill="#2E7D32" radius={[8, 8, 0, 0]} name="Total (kg)" />
-            </BarChart>
-          </ResponsiveContainer>
-          {materialPieData.length === 0 && (
-            <p className="text-center text-sm text-[#717182] mt-4">Nenhum resíduo registrado ainda.</p>
-          )}
-        </div>
-      </div>
-
-      {/* IA Section */}
-      <div className="mt-8">
-        <div className="flex items-center gap-2 mb-2">
-          <Brain className="w-6 h-6 text-[#2E7D32]" />
-          <h2 className="text-xl font-bold text-[#424242]">IA de Referência (Validação de Expedição)</h2>
-        </div>
-        <p className="text-xs text-[#717182] mb-6 max-w-2xl">
-          Leitura não-vinculante capturada durante a validação de expedição — não classifica material no
-          registro de resíduos, que é feito manualmente pela equipe.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6">
-          <StatCard
-            title="Total Detectado por IA"
-            value={String(iaStats?.total_deteccoes ?? 0)}
-            icon={Brain}
-            trend={iaStats ? "Detecções acumuladas" : "Aguardando dados"}
-            trendUp={true}
-            iconColor="bg-purple-100 text-purple-700"
-          />
-          <StatCard
-            title="Peso Total Registrado"
-            value={`${fmt(totalKg)} kg`}
-            icon={Activity}
-            trend="Via sensor HX711 (ESP32)"
-            trendUp={true}
-            iconColor="bg-blue-100 text-blue-700"
-          />
-          <StatCard
-            title="Confiança Média"
-            value={iaStats?.confianca_media ? `${Number(iaStats.confianca_media).toFixed(1)}%` : "—"}
-            icon={CheckCircle}
-            trend="Precisão do modelo"
-            trendUp={true}
-            iconColor="bg-green-100 text-green-700"
-          />
-          <StatCard
-            title="Último Detectado"
-            value={iaStats?.ultimo_material ?? "—"}
-            icon={Cpu}
-            trend="Última análise IA"
-            trendUp={true}
-            iconColor="bg-orange-100 text-orange-700"
-          />
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-          <h3 className="text-lg font-semibold text-[#424242] mb-6">
-            Detecções por Material (IA)
-          </h3>
-          {iaBarData.length === 0 ? (
-            <div className="h-[280px] flex items-center justify-center text-[#717182] text-sm">
-              Nenhuma análise de IA registrada ainda.
+        <Card title="Estado da esteira" subtitle={posto}
+          footer={<Button variant="primary" size="sm" icon={Factory} onClick={() => navigate("/esteira")}>Abrir painel da esteira</Button>}>
+          <div className="sx-stack" style={{ gap: 14 }}>
+            <Leds aceso={led} />
+            <div className="sx-rows">
+              <Row label="Situação"><b>{estado}</b></Row>
+              <Row label="Caixas no turno">{n0(turnoCaixas)}</Row>
+              <Row label="Motor">{motorTexto}</Row>
+              <Row label="Balança"><span className="sx-mono">{kg(peso)} kg</span></Row>
             </div>
-          ) : (
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={iaBarData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="material" stroke="#717182" tick={{ fontSize: 11 }} />
-                <YAxis stroke="#717182" tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="deteccoes" fill="#9C27B0" radius={[8, 8, 0, 0]} name="Detecções" />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
+          </div>
+        </Card>
       </div>
+
+      <div className="sx-grid sx-g-2-1">
+        <Card title="Últimas validações" flush
+          action={<button type="button" className="sx-link" onClick={() => navigate("/tracking")}>Ver todas <ArrowRight size={14} aria-hidden="true" /></button>}>
+          {ultimas.length === 0 ? <Empty>Nenhuma validação registrada.</Empty> : (
+            <div className="sx-table-wrap">
+              <table className="sx-table">
+                <thead><tr><th>Caixa</th><th>Produto</th><th className="n">Peso (kg)</th><th>Resultado</th><th className="n">Hora</th></tr></thead>
+                <tbody>
+                  {ultimas.map((r) => (
+                    <tr key={r.id}>
+                      <td className="sx-mono nw">#{r.id}</td>
+                      <td>{r.produto || "Não identificado"}</td>
+                      <td className="n sx-mono">{kg(r.peso)}</td>
+                      <td><ResultadoBadge resultado={r.resultado} /></td>
+                      <td className="n sec">{hora(r.quando)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card title="Alertas recentes">
+          {alertas.length === 0 ? <Empty>Nenhum alerta.</Empty> : (
+            <div className="sx-list">
+              {alertas.map((a, i) => (
+                <div key={i}>
+                  <span className={`sx-ico ${a.tom === "err" ? "red" : "orange"}`} style={{ flex: "none" }}>
+                    <AlertTriangle aria-hidden="true" />
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <b>{a.titulo}</b>
+                    <p>{a.detalhe}</p>
+                  </div>
+                  <time>{a.hora}</time>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+
+      <Card title="Ganhos do processo" subtitle="Material reaproveitado em vez de descartado, desde o início dos registros"
+        action={<button type="button" className="sx-link" onClick={() => navigate("/financeiro")}>Ganhos e perdas <ArrowRight size={14} aria-hidden="true" /></button>}>
+        <div className="sx-stats">
+          <div style={{ ["--c" as string]: "#12B76A" }}><small>Economia gerada</small><b>{brl(fin?.economia)}</b><span>Já descontado o custo</span></div>
+          <div style={{ ["--c" as string]: "#F04438" }}><small>Perda com descarte</small><b>{brl(fin?.prejuizo)}</b><span>Material que foi para o lixo</span></div>
+          <div style={{ ["--c" as string]: "#2F6BFF" }}><small>Material reaproveitado</small><b>{n0(fin?.peso_reaproveitado)} kg</b><span>{fin?.taxa_reaproveitamento_kg != null ? `${n1(fin.taxa_reaproveitamento_kg)}% do registrado` : "Nada registrado ainda"}</span></div>
+          <div style={{ ["--c" as string]: "#7C5CFF" }}><small>Prejuízo evitado</small><b>{n1(fin?.taxa_prejuizo_evitado)}%</b><span>Do que poderia virar perda</span></div>
+        </div>
+      </Card>
+
+      <Card title="Como a conferência funciona" action={<Badge tone="info">4 etapas</Badge>}>
+        <div className="sx-how">
+          {COMO_FUNCIONA.map((s, i) => (
+            <div key={s.t}>
+              <span>{i + 1}</span>
+              <b>{s.t}</b>
+              <p>{s.d}</p>
+            </div>
+          ))}
+        </div>
+      </Card>
     </div>
   );
 }

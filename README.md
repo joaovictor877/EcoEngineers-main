@@ -1,4 +1,4 @@
-Projeto backend do EcoEngineers (Node.js + Express + PostgreSQL/MySQL)
+Projeto backend do SmartIA (Node.js + Express + PostgreSQL/MySQL)
 
 ## Posto de Validação de Expedição
 

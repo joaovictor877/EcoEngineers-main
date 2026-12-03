@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 004: Economia por Reaproveitamento
+-- SmartIA — Migration 004: Economia por Reaproveitamento
 -- Adiciona valor de mercado e custo de reaproveitamento por material,
 -- e os campos financeiros calculados em cada registro de resíduo:
 --   prejuizo_descarte     -> perda quando o material é descartado

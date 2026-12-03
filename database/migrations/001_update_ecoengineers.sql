@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 001
+-- SmartIA — Migration 001
 -- Idempotent: safe to run multiple times
 -- Run with: mysql -u engenharia_85 -p engenharia_85 < 001_update_ecoengineers.sql
 -- ================================================================

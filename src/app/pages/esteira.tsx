@@ -1,230 +1,111 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  Power, PowerOff, Pause, Play, Scale, Cog, Camera, AlertTriangle, XOctagon,
-  RefreshCw, Package, Clock, Loader2, Wifi, WifiOff,
+  Power, PowerOff, Pause, Play, Scale, Cog, Camera, AlertTriangle, RefreshCw, Loader2, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
-import api, { API_URL } from "../lib/api";
-import { socket } from "../lib/socket";
+import api from "../lib/api";
+import { useDemo } from "../lib/demo";
+import { DEMO } from "../lib/demoData";
+import { useEsteira, ESTADO_TEXTO, sevCaixa, type EsteiraState, type CaixaEsteira } from "../lib/esteira";
+import { fotoUrl } from "../lib/painel";
+import { kg, n0, n1, hora, data as fmtData } from "../lib/fmt";
+import { Card, Button, Leds, Stepper, Row, Badge, Empty, ResultadoBadge, type TomBadge } from "../components/smartia/ui";
 
-type Estado = "desligada" | "andando" | "conferindo" | "parada_alerta" | "pausada";
-type Etapa = null | "pesando" | "fotografando" | "analisando";
-type Led = "apagado" | "verde" | "laranja" | "vermelho";
-type Severidade = "verde" | "laranja" | "vermelho";
+// Tempo entre dois instantes, em texto curto: "2 h 15 min"
+function duracao(de: string, ate?: string | null) {
+  const ms = (ate ? new Date(ate).getTime() : Date.now()) - new Date(de).getTime();
+  if (!isFinite(ms) || ms < 0) return "—";
+  const min = Math.round(ms / 60000);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+}
+const seg = (ms: number | null | undefined) => (ms == null ? "—" : `${n1(ms / 1000)} s`);
 
-interface Caixa {
-  id: number;
-  severidade: Severidade | null;
-  resultado: "aprovado" | "reprovado";
-  motivo_divergencia: string | null;
-  peso_medido: string | number | null;
-  peso_esperado_kg: string | number | null;
-  tolerancia_kg: string | number | null;
-  produto_nome: string | null;
-  produto_sku: string | null;
-  qrcode_lido: string | null;
-  imagem_url: string | null;
-  cliente_nome: string | null;
-  lote_codigo: string | null;
-  volume: number | null;
-  volumes_total: number | null;
-  criado_em: string;
+interface Turno {
+  id: number; iniciado_em: string; encerrado_em: string | null;
+  caixas: number; verdes: number; laranjas: number; vermelhos: number; duracao_media_ms: number | null;
 }
 
-interface EsteiraState {
-  ligada: boolean;
-  estado: Estado;
-  etapa: Etapa;
-  led: Led;
-  motor_cmd: "andar" | "parar";
-  alerta_severidade: null | "laranja" | "vermelho";
-  alerta_texto: string | null;
-  turno_id: number | null;
-  dispositivos: {
-    motor: { online: boolean; rodando: boolean; sensor: boolean; visto_em: number | null };
-    balanca: { online: boolean; peso: number | null; estavel: boolean; visto_em: number | null };
-  };
-  posto: { id: number; nome: string; camera_id: number | null; camera_nome: string | null } | null;
-  turno: { id: number; iniciado_em: string; caixas: number; verdes: number; laranjas: number; vermelhos: number } | null;
-  ultima: Caixa | null;
-  ultimas: Caixa[];
+// Histórico de turnos da esteira: quando começou, quanto durou, caixas e
+// tempo médio por caixa. No modo demonstração a API devolve exemplos.
+function HistoricoTurnos({ demo }: { demo: boolean }) {
+  // No exemplo, o turno aberto vai até a última caixa de exemplo (não até hoje)
+  const agoraDemo = "2026-11-30T09:41:00";
+  const [turnos, setTurnos] = useState<Turno[] | null>(null);
+  useEffect(() => {
+    api.get<Turno[]>("/api/esteira/turnos").then((r) => setTurnos(r.data)).catch(() => setTurnos([]));
+  }, []);
+  return (
+    <Card title="Histórico de turnos" subtitle="Últimos 30 turnos da esteira" flush>
+      {!turnos ? <Empty>Carregando…</Empty> : turnos.length === 0 ? <Empty>Nenhum turno registrado ainda.</Empty> : (
+        <div className="sx-table-wrap">
+          <table className="sx-table">
+            <thead><tr><th>Dia</th><th>Início</th><th>Fim</th><th className="n">Duração</th><th className="n">Caixas</th><th className="n">Aprovadas</th><th className="n">Divergências</th><th className="n">Erros graves</th><th className="n">Tempo médio/caixa</th></tr></thead>
+            <tbody>
+              {turnos.map((t) => (
+                <tr key={t.id}>
+                  <td className="nw">{fmtData(t.iniciado_em)}</td>
+                  <td className="sx-mono">{hora(t.iniciado_em)}</td>
+                  <td className="sx-mono">{t.encerrado_em ? hora(t.encerrado_em) : <Badge tone="info">Aberto</Badge>}</td>
+                  <td className="n nw">{duracao(t.iniciado_em, t.encerrado_em ?? (demo ? agoraDemo : null))}</td>
+                  <td className="n sx-mono"><b>{n0(t.caixas)}</b></td>
+                  <td className="n sx-mono">{n0(t.verdes)}</td>
+                  <td className="n sx-mono">{n0(t.laranjas)}</td>
+                  <td className="n sx-mono">{n0(t.vermelhos)}</td>
+                  <td className="n sx-mono">{seg(t.duracao_media_ms)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
 }
 
 type Acao = "ligar" | "desligar" | "pausar" | "retomar" | "zerar-balanca";
 
-const kg = (v: number | string | null | undefined) =>
-  v === null || v === undefined || v === "" || isNaN(Number(v)) ? "—" : Number(v).toFixed(3);
+const ETAPAS = [
+  { title: "Caixa no sensor", hint: "Esteira para no posto" },
+  { title: "Pesagem", hint: "Balança compara com o cadastro" },
+  { title: "Foto e IA", hint: "Câmera confere o item" },
+  { title: "Decisão", hint: "Segue ou fica retida" },
+];
 
-const hora = (s: string | null | undefined) => {
-  if (!s) return "—";
-  const d = new Date(s);
-  return isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const SEV: Record<string, [TomBadge, string]> = {
+  verde: ["ok", "Aprovada"], laranja: ["warn", "Divergência"], vermelho: ["err", "Erro grave"],
 };
 
-const ETAPA_TEXTO: Record<Exclude<Etapa, null>, string> = {
-  pesando: "Pesando…",
-  fotografando: "Fotografando…",
-  analisando: "Analisando com IA…",
-};
-
-/** Severidade efetiva da caixa (cai no resultado quando severidade vier nula). */
-const sevCaixa = (c: Caixa): Severidade =>
-  c.severidade ?? (c.resultado === "aprovado" ? "verde" : "vermelho");
-
-const SEV_STYLE: Record<Severidade, { card: string; dot: string; texto: string; label: string }> = {
-  verde:    { card: "border-green-300 bg-green-50",   dot: "bg-green-500",  texto: "text-green-800",  label: "Aprovada" },
-  laranja:  { card: "border-orange-300 bg-orange-50", dot: "bg-orange-500", texto: "text-orange-800", label: "Divergência" },
-  vermelho: { card: "border-red-300 bg-red-50",       dot: "bg-red-500",    texto: "text-red-800",    label: "Erro grave" },
-};
-
-function destinoCaixa(c: Caixa) {
-  const partes: string[] = [];
-  if (c.cliente_nome) partes.push(c.cliente_nome);
-  if (c.lote_codigo) partes.push(`lote ${c.lote_codigo}`);
-  if (c.volume != null) partes.push(`caixa ${c.volume}${c.volumes_total != null ? `/${c.volumes_total}` : ""}`);
-  return partes.join(" · ");
-}
-
-function statusInfo(s: EsteiraState): { label: string; sub: string | null; cls: string } {
-  switch (s.estado) {
-    case "desligada":
-      return { label: "Desligada", sub: null, cls: "bg-gray-100 text-gray-700 border-gray-200" };
-    case "andando":
-      return { label: "Andando", sub: "Aguardando a próxima caixa", cls: "bg-green-100 text-green-800 border-green-200" };
-    case "conferindo":
-      return {
-        label: "Conferindo caixa",
-        sub: s.etapa ? ETAPA_TEXTO[s.etapa] : "Conferindo…",
-        cls: "bg-blue-100 text-blue-800 border-blue-200",
-      };
-    case "parada_alerta":
-      return s.alerta_severidade === "vermelho"
-        ? { label: "Parada — alerta", sub: "Erro grave", cls: "bg-red-100 text-red-800 border-red-200" }
-        : { label: "Parada — alerta", sub: "Divergência", cls: "bg-orange-100 text-orange-800 border-orange-200" };
-    case "pausada":
-      return { label: "Pausada", sub: "Aperte Retomar para continuar", cls: "bg-amber-100 text-amber-800 border-amber-200" };
-    default:
-      return { label: String(s.estado), sub: null, cls: "bg-gray-100 text-gray-700 border-gray-200" };
+function etapaAtual(s: EsteiraState) {
+  if (s.estado === "conferindo") {
+    if (s.etapa === "pesando") return 1;
+    if (s.etapa === "fotografando" || s.etapa === "analisando") return 2;
+    return 0;
   }
+  if (s.estado === "parada_alerta") return 3;
+  return s.dispositivos.motor.sensor ? 0 : -1;
 }
 
-function LedLamp({ cor, aceso }: { cor: Exclude<Led, "apagado">; aceso: boolean }) {
-  const on: Record<typeof cor, string> = {
-    verde: "bg-green-500 shadow-[0_0_18px_4px_rgba(34,197,94,0.7)]",
-    laranja: "bg-orange-500 shadow-[0_0_18px_4px_rgba(249,115,22,0.7)]",
-    vermelho: "bg-red-600 shadow-[0_0_18px_4px_rgba(220,38,38,0.7)]",
-  };
-  const off: Record<typeof cor, string> = {
-    verde: "bg-green-900/20",
-    laranja: "bg-orange-900/20",
-    vermelho: "bg-red-900/20",
-  };
-  const nome = cor.charAt(0).toUpperCase() + cor.slice(1);
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <div
-        role="img"
-        aria-label={`LED ${cor} ${aceso ? "aceso" : "apagado"}`}
-        className={`w-12 h-12 lg:w-14 lg:h-14 rounded-full border-2 border-white ring-1 ring-gray-200 transition-all ${aceso ? on[cor] : off[cor]}`}
-      />
-      <span className={`text-xs ${aceso ? "font-semibold text-[#424242]" : "text-[#717182]"}`}>{nome}</span>
-    </div>
-  );
-}
-
-function OnlineBadge({ online }: { online: boolean }) {
-  return online ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-medium">
-      <Wifi className="w-3 h-3" aria-hidden="true" /> online
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-medium">
-      <WifiOff className="w-3 h-3" aria-hidden="true" /> offline
-    </span>
-  );
-}
-
-function BotaoAcao({
-  onClick, disabled, children, variante, destaque = false, ariaLabel,
-}: {
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-  variante: "verde" | "vermelho" | "ambar" | "azul" | "secundario";
-  destaque?: boolean;
-  ariaLabel?: string;
-}) {
-  const cores: Record<typeof variante, string> = {
-    verde: "bg-[#2E7D32] hover:bg-[#1B5E20] text-white",
-    vermelho: "bg-red-600 hover:bg-red-700 text-white",
-    ambar: "bg-amber-500 hover:bg-amber-600 text-white",
-    azul: "bg-blue-600 hover:bg-blue-700 text-white",
-    secundario: "bg-white hover:bg-gray-50 text-[#424242] border border-gray-300",
-  };
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      className={`flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[56px] px-5 ${
-        destaque ? "text-lg min-h-[72px] sm:col-span-2 shadow-md" : "text-base"
-      } ${cores[variante]}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function CaixaThumb({ url, alt, className }: { url: string; alt: string; className: string }) {
+function Foto({ url, alt, size }: { url: string | null; alt: string; size: number }) {
   const [erro, setErro] = useState(false);
-  if (erro) return null;
+  const src = fotoUrl(url);
+  if (!src || erro) return null;
   return (
-    <a href={`${API_URL}${url}`} target="_blank" rel="noreferrer" className="shrink-0">
-      <img src={`${API_URL}${url}`} alt={alt} className={className} onError={() => setErro(true)} />
+    <a href={src} target="_blank" rel="noreferrer" style={{ flex: "none" }}>
+      <img src={src} alt={alt} onError={() => setErro(true)}
+        style={{ width: size, height: size, objectFit: "cover", borderRadius: 10, border: "1px solid #E2E8F0" }} />
     </a>
   );
 }
 
+const Online = ({ on }: { on: boolean }) => <Badge tone={on ? "ok" : "err"}>{on ? "Online" : "Offline"}</Badge>;
+
 export function Esteira() {
-  const [state, setState] = useState<EsteiraState | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  const { demo } = useDemo();
+  const { state, setState, erro, carregando, carregar } = useEsteira(!demo);
   const [enviando, setEnviando] = useState<Acao | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const carregar = useCallback(async () => {
-    try {
-      const r = await api.get<EsteiraState>("/api/esteira");
-      setState(r.data);
-      setErro(null);
-    } catch (e: any) {
-      setErro(e?.response?.data?.error || "Não foi possível carregar o estado da esteira.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    carregar();
-    const agendar = () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => { carregar(); }, 300);
-    };
-    const intervalo = setInterval(carregar, 3000);
-    socket.connect();
-    socket.on("esteira_estado", agendar);
-    socket.on("validacao_concluida", agendar);
-    return () => {
-      clearInterval(intervalo);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      socket.off("esteira_estado", agendar);
-      socket.off("validacao_concluida", agendar);
-      socket.disconnect();
-    };
-  }, [carregar]);
 
   const executar = async (acao: Acao) => {
+    if (demo) { toast.info("Modo demonstração: nenhum comando é enviado à esteira."); return; }
     if (acao === "desligar" && !window.confirm("Desligar a esteira e encerrar o turno?")) return;
     setEnviando(acao);
     try {
@@ -232,11 +113,8 @@ export function Esteira() {
       if (r.data && typeof r.data === "object" && "estado" in r.data) setState(r.data);
       else carregar();
       const msg: Record<Acao, string> = {
-        ligar: "Esteira ligada",
-        desligar: "Esteira desligada e turno encerrado",
-        pausar: "Esteira pausada",
-        retomar: "Esteira retomada",
-        "zerar-balanca": "Balança zerada",
+        ligar: "Esteira ligada", desligar: "Esteira desligada e turno encerrado", pausar: "Esteira pausada",
+        retomar: "Esteira retomada", "zerar-balanca": "Balança zerada",
       };
       toast.success(msg[acao]);
     } catch (e: any) {
@@ -246,313 +124,165 @@ export function Esteira() {
     }
   };
 
-  if (loading && !state) {
+  if (!demo && carregando && !state) {
+    return <div className="sx-card sx-empty" role="status"><Loader2 className="animate-spin" size={18} style={{ display: "inline", marginRight: 8 }} aria-hidden="true" />Carregando estado da esteira…</div>;
+  }
+  if (!demo && !state) {
     return (
-      <div className="p-4 lg:p-8">
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Esteira</h1>
-        <div className="flex items-center gap-2 text-[#717182] mt-8" role="status">
-          <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Carregando estado da esteira…
-        </div>
-      </div>
+      <Card title="Não foi possível carregar a esteira">
+        <p className="sx-note" role="alert" style={{ marginTop: 0 }}>{erro || "Erro ao carregar a esteira."}</p>
+        <Button variant="primary" icon={RefreshCw} onClick={carregar} style={{ marginTop: 12 }}>Tentar novamente</Button>
+      </Card>
     );
   }
 
-  if (!state) {
-    return (
-      <div className="p-4 lg:p-8">
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Esteira</h1>
-        <div className="mt-6 bg-white rounded-xl shadow-sm border border-red-200 p-6" role="alert">
-          <p className="text-red-700 font-medium mb-4">{erro || "Erro ao carregar a esteira."}</p>
-          <button
-            type="button"
-            onClick={() => { setLoading(true); carregar(); }}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] text-white font-semibold"
-          >
-            <RefreshCw className="w-4 h-4" aria-hidden="true" /> Tentar novamente
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  // ── Dados normalizados (exemplo ou reais) ─────────────────
+  const d = DEMO.esteira;
   const s = state;
-  const info = statusInfo(s);
+  const estado = demo ? d.estado : s!.estado;
+  const ligada = demo ? true : s!.ligada;
+  const led = demo ? d.led : s!.led;
+  const etapa = demo ? d.etapaAtual : etapaAtual(s!);
+  const posto = demo ? d.posto : s!.posto?.nome || "Posto sem nome";
+  const alerta = !demo && (s!.estado === "parada_alerta" || !!s!.alerta_texto);
+  const turno = demo
+    ? { inicio: d.turno.iniciado, aberto: "2 h 39 min", medio: 14200 as number | null | undefined, caixas: d.turno.caixas, ok: d.turno.aprovadas, div: 0, err: d.turno.reprovadas }
+    : s!.turno ? {
+      inicio: hora(s!.turno.iniciado_em), aberto: duracao(s!.turno.iniciado_em), medio: s!.turno.duracao_media_ms,
+      caixas: s!.turno.caixas, ok: s!.turno.verdes, div: s!.turno.laranjas, err: s!.turno.vermelhos,
+    } : null;
+  const motor = demo
+    ? { online: true, txt: d.motor.estado, det: d.motor.detalhe }
+    : { online: s!.dispositivos.motor.online, txt: s!.dispositivos.motor.rodando ? "Girando" : "Parado", det: s!.dispositivos.motor.sensor ? "caixa no sensor" : "" };
+  const balanca = demo
+    ? { online: true, peso: d.balanca.peso, det: `zerada às ${d.balanca.zerada}` }
+    : { online: s!.dispositivos.balanca.online, peso: s!.dispositivos.balanca.peso, det: s!.dispositivos.balanca.estavel ? "estável" : "oscilando" };
+  const camera = demo ? { nome: d.camera.nome, det: d.camera.local } : { nome: s!.posto?.camera_nome || null, det: s!.posto?.nome || "" };
+  const ultima = demo
+    ? { id: d.ultima.id, produto: d.ultima.produto, resultado: d.ultima.resultado, sev: "verde", ia: `${d.ultima.camera} (${d.ultima.confianca}%)`, peso: d.ultima.peso, qr: d.ultima.qr, motivo: null as string | null, foto: null as string | null, quando: "09:41" }
+    : s!.ultima ? {
+      id: s!.ultima.id, produto: s!.ultima.produto_nome || "Produto não identificado", resultado: s!.ultima.resultado, sev: sevCaixa(s!.ultima),
+      ia: null as string | null, peso: s!.ultima.peso_medido, qr: s!.ultima.qrcode_lido, motivo: s!.ultima.motivo_divergencia, foto: s!.ultima.imagem_url, quando: hora(s!.ultima.criado_em),
+    } : null;
+  const lista: { id: number; produto: string; peso: number | string | null; resultado: string; sev: string; motivo: string | null; foto: string | null; destino: string; quando: string }[] = demo
+    ? DEMO.registros.map((r) => ({ id: r.id, produto: r.produto, peso: r.peso, resultado: r.resultado, sev: r.resultado === "aprovado" ? "verde" : "vermelho", motivo: r.motivo, foto: null, destino: `${r.cliente} · ${r.lote}`, quando: hora(r.data) }))
+    : (s!.ultimas ?? []).map((c: CaixaEsteira) => ({
+      id: c.id, produto: c.produto_nome || "Não identificado", peso: c.peso_medido, resultado: c.resultado, sev: sevCaixa(c), motivo: c.motivo_divergencia, foto: c.imagem_url,
+      destino: [c.cliente_nome, c.lote_codigo && `lote ${c.lote_codigo}`, c.volume != null && `caixa ${c.volume}${c.volumes_total != null ? `/${c.volumes_total}` : ""}`].filter(Boolean).join(" · "),
+      quando: hora(c.criado_em),
+    }));
+
   const ocupado = enviando !== null;
-  const podeRetomar = s.estado === "parada_alerta" || s.estado === "pausada";
-  const mostrarAlerta = s.estado === "parada_alerta" || !!s.alerta_texto;
-  const alertaVermelho = s.alerta_severidade === "vermelho";
-  const { motor, balanca } = s.dispositivos;
-  const ultima = s.ultima;
+  const podeRetomar = estado === "parada_alerta" || estado === "pausada";
+  const spin = (a: Acao, Icon: typeof Play) => (enviando === a ? Loader2 : Icon);
 
   return (
-    <div className="p-4 lg:p-8 space-y-4 lg:space-y-6">
-      <div>
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">Esteira</h1>
-        <p className="text-[#717182]">Controle da esteira de conferência: liga, para e mostra cada caixa conferida</p>
-        {erro && (
-          <p className="mt-2 text-sm text-red-600" role="alert">
-            Sem conexão com o servidor — exibindo o último estado conhecido. ({erro})
-          </p>
-        )}
-      </div>
+    <div className="sx-stack">
+      {!demo && erro && <p className="sx-note" role="alert" style={{ color: "#B42318", marginTop: 0 }}>Sem conexão com o servidor; exibindo o último estado conhecido.</p>}
 
-      {/* Alerta */}
-      {mostrarAlerta && (
-        <div
-          role="alert"
-          className={`rounded-xl p-4 lg:p-5 border-2 flex gap-3 ${
-            alertaVermelho ? "bg-red-600 border-red-700 text-white" : "bg-orange-500 border-orange-600 text-white"
-          }`}
-        >
-          {alertaVermelho
-            ? <XOctagon className="w-8 h-8 shrink-0" aria-hidden="true" />
-            : <AlertTriangle className="w-8 h-8 shrink-0" aria-hidden="true" />}
-          <div className="min-w-0">
-            <p className="text-xl font-bold">{alertaVermelho ? "Erro grave" : "Divergência"}</p>
-            {s.alerta_texto && <p className="text-lg mt-1 break-words">{s.alerta_texto}</p>}
-            <p className="mt-2 font-medium opacity-95">Retire a caixa da esteira, confira e aperte Retomar.</p>
+      {alerta && (
+        <div className={`sx-banner ${s!.alerta_severidade === "vermelho" ? "err" : "warn"}`} role="alert">
+          <AlertTriangle aria-hidden="true" />
+          <div>
+            <b>{s!.alerta_severidade === "vermelho" ? "Erro grave" : "Divergência"}</b>
+            {s!.alerta_texto && <> · {s!.alerta_texto}</>}
+            <br />Retire a caixa da esteira, confira e aperte Retomar.
           </div>
         </div>
       )}
 
-      {/* Status + LEDs + Controles */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 lg:p-6 lg:col-span-2 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between">
-            <div className={`rounded-xl border px-5 py-4 flex-1 ${info.cls}`} aria-live="polite">
-              <p className="text-xs uppercase tracking-wide opacity-75">Estado</p>
-              <p className="text-3xl font-bold leading-tight flex items-center gap-2">
-                {s.estado === "conferindo" && <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />}
-                {info.label}
-              </p>
-              {info.sub && <p className="text-base font-medium mt-0.5">{info.sub}</p>}
+      <div className="sx-grid sx-g-2-1">
+        <Card title="Controle da esteira" subtitle={posto}
+          action={<Badge tone={estado === "andando" ? "ok" : estado === "parada_alerta" ? "err" : estado === "pausada" ? "warn" : estado === "conferindo" ? "info" : "mute"}>{ESTADO_TEXTO[estado]}</Badge>}>
+          <div className="sx-stack" style={{ gap: 18 }}>
+            <div>
+              <p className="sx-kpi-label" style={{ margin: "0 0 8px" }}>LEDs da máquina</p>
+              <Leds aceso={led} />
             </div>
-            <div className="shrink-0">
-              <p className="text-xs text-[#717182] text-center mb-2">LEDs da máquina</p>
-              <div className="flex gap-4 justify-center">
-                <LedLamp cor="verde" aceso={s.led === "verde"} />
-                <LedLamp cor="laranja" aceso={s.led === "laranja"} />
-                <LedLamp cor="vermelho" aceso={s.led === "vermelho"} />
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              {podeRetomar && <Button variant="primary" icon={spin("retomar", Play)} disabled={ocupado} onClick={() => executar("retomar")}>Retomar</Button>}
+              {!ligada && <Button variant="primary" icon={spin("ligar", Power)} disabled={ocupado} onClick={() => executar("ligar")}>Ligar esteira</Button>}
+              {estado === "andando" && <Button icon={spin("pausar", Pause)} disabled={ocupado} onClick={() => executar("pausar")}>Pausar</Button>}
+              <Button icon={spin("zerar-balanca", Scale)} disabled={ocupado || estado === "conferindo"} onClick={() => executar("zerar-balanca")}>Zerar balança</Button>
+              {ligada && <Button variant="danger" icon={spin("desligar", PowerOff)} disabled={ocupado} onClick={() => executar("desligar")}>Desligar</Button>}
+            </div>
+            <Stepper steps={ETAPAS} current={etapa} />
+          </div>
+        </Card>
+
+        <Card title="Turno atual" subtitle={turno ? `Iniciado às ${turno.inicio}` : undefined}>
+          {turno ? (
+            <div className="sx-rows">
+              <Row icon={Clock} label="Caixas conferidas"><b>{n0(turno.caixas)}</b></Row>
+              <Row label="Aprovadas"><Badge tone="ok">{n0(turno.ok)}</Badge></Row>
+              {!demo && <Row label="Divergências"><Badge tone="warn">{n0(turno.div)}</Badge></Row>}
+              <Row label={demo ? "Reprovadas" : "Erros graves"}><Badge tone="err">{n0(turno.err)}</Badge></Row>
+              <Row label="Turno aberto há">{turno.aberto}</Row>
+              <Row label="Tempo médio por caixa"><span className="sx-mono">{seg(turno.medio)}</span></Row>
+            </div>
+          ) : <Empty>Nenhum turno aberto. Ligue a esteira para começar.</Empty>}
+        </Card>
+      </div>
+
+      <div className="sx-grid sx-g3">
+        <Card title="Motor" action={<Online on={motor.online} />}>
+          <div className="sx-kpi-val" style={{ fontSize: 24 }}><Cog size={20} aria-hidden="true" style={{ display: "inline", marginRight: 8, color: "#64748B" }} />{motor.txt}</div>
+          {motor.det && <p className="sx-note" style={{ marginTop: 4 }}>{motor.det}</p>}
+        </Card>
+        <Card title="Balança" action={<Online on={balanca.online} />}>
+          <div className="sx-kpi-val sx-mono" style={{ fontSize: 24 }}>{kg(balanca.peso)}<small>kg</small></div>
+          <p className="sx-note" style={{ marginTop: 4 }}>{balanca.det}</p>
+        </Card>
+        <Card title="Câmera" action={camera.nome ? <Badge tone="info"><Camera size={13} aria-hidden="true" /> Vinculada</Badge> : <Badge tone="warn">Sem câmera</Badge>}>
+          <div style={{ fontWeight: 600 }}>{camera.nome || "Nenhuma câmera vinculada ao posto"}</div>
+          <p className="sx-note" style={{ marginTop: 4 }}>{camera.nome ? camera.det : "Vincule em Cadastros → Postos e Linhas"}</p>
+        </Card>
+      </div>
+
+      <div className="sx-grid sx-g-side">
+        <Card title="Última caixa" subtitle={ultima ? `Caixa #${ultima.id} · ${ultima.quando}` : undefined}
+          action={ultima && <Badge tone={SEV[ultima.sev]?.[0] || "mute"}>{SEV[ultima.sev]?.[1] || ultima.resultado}</Badge>}>
+          {ultima ? (
+            <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+              <Foto url={ultima.foto} alt={`Foto da caixa ${ultima.id}`} size={112} />
+              <div className="sx-rows" style={{ flex: 1, minWidth: 0 }}>
+                <Row label="Produto"><b>{ultima.produto}</b></Row>
+                {ultima.ia && <Row label="Câmera (IA)">{ultima.ia}</Row>}
+                <Row label="Peso"><span className="sx-mono">{kg(ultima.peso)} kg</span></Row>
+                <Row label="QR code"><span className="sx-mono">{ultima.qr || "—"}</span></Row>
+                {ultima.motivo && <Row label="Motivo"><span style={{ color: "#B42318" }}>{ultima.motivo}</span></Row>}
               </div>
             </div>
-          </div>
+          ) : <Empty>Nenhuma caixa conferida ainda.</Empty>}
+        </Card>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {podeRetomar && (
-              <BotaoAcao variante="verde" destaque disabled={ocupado} onClick={() => executar("retomar")}>
-                {enviando === "retomar" ? <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" /> : <Play className="w-6 h-6" aria-hidden="true" />}
-                Retomar
-              </BotaoAcao>
-            )}
-            {!s.ligada && (
-              <BotaoAcao variante="verde" destaque disabled={ocupado} onClick={() => executar("ligar")}>
-                {enviando === "ligar" ? <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" /> : <Power className="w-6 h-6" aria-hidden="true" />}
-                Ligar
-              </BotaoAcao>
-            )}
-            {s.estado === "andando" && (
-              <BotaoAcao variante="ambar" disabled={ocupado} onClick={() => executar("pausar")}>
-                {enviando === "pausar" ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Pause className="w-5 h-5" aria-hidden="true" />}
-                Pausar
-              </BotaoAcao>
-            )}
-            {s.ligada && (
-              <BotaoAcao variante="vermelho" disabled={ocupado} onClick={() => executar("desligar")}>
-                {enviando === "desligar" ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <PowerOff className="w-5 h-5" aria-hidden="true" />}
-                Desligar
-              </BotaoAcao>
-            )}
-            <BotaoAcao
-              variante="secundario"
-              disabled={ocupado || s.estado === "conferindo"}
-              onClick={() => executar("zerar-balanca")}
-            >
-              {enviando === "zerar-balanca" ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Scale className="w-5 h-5" aria-hidden="true" />}
-              Zerar balança
-            </BotaoAcao>
-          </div>
-        </div>
-
-        {/* Turno */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 lg:p-6">
-          <h2 className="text-lg font-semibold text-[#424242] mb-3">Turno de hoje</h2>
-          {s.turno ? (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-gray-50 p-3">
-                  <p className="text-xs text-[#717182]">Caixas</p>
-                  <p className="text-2xl font-bold text-[#424242]">{s.turno.caixas}</p>
-                </div>
-                <div className="rounded-lg bg-green-50 p-3">
-                  <p className="text-xs text-green-700">Verdes</p>
-                  <p className="text-2xl font-bold text-green-800">{s.turno.verdes}</p>
-                </div>
-                <div className="rounded-lg bg-orange-50 p-3">
-                  <p className="text-xs text-orange-700">Laranjas</p>
-                  <p className="text-2xl font-bold text-orange-800">{s.turno.laranjas}</p>
-                </div>
-                <div className="rounded-lg bg-red-50 p-3">
-                  <p className="text-xs text-red-700">Vermelhos</p>
-                  <p className="text-2xl font-bold text-red-800">{s.turno.vermelhos}</p>
-                </div>
-              </div>
-              <p className="mt-3 text-sm text-[#717182] flex items-center gap-1.5">
-                <Clock className="w-4 h-4" aria-hidden="true" /> Início: {hora(s.turno.iniciado_em)}
-              </p>
-            </>
-          ) : (
-            <p className="text-[#717182]">Nenhum turno aberto. Ligue a esteira para começar.</p>
+        <Card title="Últimas caixas do turno" flush>
+          {lista.length === 0 ? <Empty>Nenhuma caixa neste turno.</Empty> : (
+            <div className="sx-table-wrap">
+              <table className="sx-table">
+                <thead><tr>{!demo && <th>Foto</th>}<th>Caixa</th><th>Produto</th><th className="n">Peso (kg)</th><th>Resultado</th><th className="n">Hora</th></tr></thead>
+                <tbody>
+                  {lista.map((c) => (
+                    <tr key={c.id}>
+                      {!demo && <td>{c.foto ? <Foto url={c.foto} alt={`Foto da caixa ${c.id}`} size={40} /> : <span className="sx-mut">—</span>}</td>}
+                      <td className="sx-mono nw">#{c.id}</td>
+                      <td>
+                        {c.produto}
+                        {(c.destino || c.motivo) && <div className="sec">{c.motivo || c.destino}</div>}
+                      </td>
+                      <td className="n sx-mono">{kg(c.peso)}</td>
+                      <td>{c.sev === "laranja" ? <Badge tone="warn">Divergência</Badge> : <ResultadoBadge resultado={c.resultado} />}</td>
+                      <td className="n sec">{c.quando}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </div>
+        </Card>
       </div>
 
-      {/* Dispositivos */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-2 font-semibold text-[#424242]">
-              <Cog className={`w-5 h-5 ${motor.rodando ? "animate-spin text-[#2E7D32]" : "text-[#717182]"}`} aria-hidden="true" /> Motor
-            </span>
-            <OnlineBadge online={motor.online} />
-          </div>
-          <p className="text-sm text-[#424242]">{motor.rodando ? "girando" : "parado"}</p>
-          {motor.sensor && (
-            <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-blue-700">
-              <Package className="w-4 h-4" aria-hidden="true" /> caixa no sensor
-            </p>
-          )}
-        </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="flex items-center gap-2 font-semibold text-[#424242]">
-              <Scale className="w-5 h-5 text-[#717182]" aria-hidden="true" /> Balança
-            </span>
-            <OnlineBadge online={balanca.online} />
-          </div>
-          <p className="text-2xl font-bold text-[#424242] tabular-nums">
-            {kg(balanca.peso)} <span className="text-base font-medium text-[#717182]">kg</span>
-          </p>
-          <p className={`text-sm ${balanca.estavel ? "text-green-700" : "text-amber-700"}`}>
-            {balanca.estavel ? "estável" : "oscilando"}
-          </p>
-        </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-          <div className="flex items-center gap-2 font-semibold text-[#424242] mb-2">
-            <Camera className="w-5 h-5 text-[#717182]" aria-hidden="true" /> Câmera
-          </div>
-          {s.posto?.camera_nome ? (
-            <p className="text-sm text-[#424242]">
-              {s.posto.camera_nome}
-              {s.posto.nome && <span className="text-[#717182]"> · {s.posto.nome}</span>}
-            </p>
-          ) : (
-            <p className="text-sm text-amber-700">
-              nenhuma câmera vinculada ao posto — vincule em Cadastros → Postos e Linhas
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Última caixa + lista */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 lg:p-6">
-          <h2 className="text-lg font-semibold text-[#424242] mb-3">Última caixa</h2>
-          {ultima ? (() => {
-            const sev = sevCaixa(ultima);
-            const st = SEV_STYLE[sev];
-            const destino = destinoCaixa(ultima);
-            return (
-              <div className={`rounded-xl border-2 p-4 ${st.card}`}>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className={`inline-flex items-center gap-2 font-bold ${st.texto}`}>
-                    <span className={`w-3 h-3 rounded-full ${st.dot}`} aria-hidden="true" />
-                    {st.label}
-                  </span>
-                  <span className="text-sm text-[#717182]">{hora(ultima.criado_em)}</span>
-                </div>
-                <div className="flex gap-4">
-                  {ultima.imagem_url && (
-                    <CaixaThumb
-                      key={ultima.imagem_url}
-                      url={ultima.imagem_url}
-                      alt={`Foto da caixa ${ultima.produto_nome ?? ultima.id}`}
-                      className="w-24 h-24 sm:w-32 sm:h-32 object-cover rounded-lg border border-white shadow-sm"
-                    />
-                  )}
-                  <div className="min-w-0 space-y-1 text-sm text-[#424242]">
-                    <p className="text-base font-semibold break-words">
-                      {ultima.produto_nome || "Produto não identificado"}
-                      {ultima.produto_sku && <span className="font-normal text-[#717182]"> ({ultima.produto_sku})</span>}
-                    </p>
-                    {destino && <p className="break-words">{destino}</p>}
-                    <p>
-                      Peso: <strong className="tabular-nums">{kg(ultima.peso_medido)} kg</strong>
-                      {ultima.peso_esperado_kg != null && (
-                        <span className="text-[#717182]">
-                          {" "}· esperado {kg(ultima.peso_esperado_kg)}
-                          {ultima.tolerancia_kg != null && ` ± ${kg(ultima.tolerancia_kg)}`} kg
-                        </span>
-                      )}
-                    </p>
-                    {ultima.qrcode_lido && <p className="break-all">QR lido: <span className="font-mono">{ultima.qrcode_lido}</span></p>}
-                    {ultima.motivo_divergencia && (
-                      <p className={`font-medium break-words ${st.texto}`}>{ultima.motivo_divergencia}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })() : (
-            <p className="text-[#717182]">Nenhuma caixa conferida ainda.</p>
-          )}
-        </div>
-
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 lg:p-6">
-          <h2 className="text-lg font-semibold text-[#424242] mb-3">Últimas caixas do turno</h2>
-          {(s.ultimas ?? []).length === 0 ? (
-            <p className="text-[#717182]">Nenhuma caixa neste turno.</p>
-          ) : (
-            <ul className="divide-y divide-gray-100">
-              {(s.ultimas ?? []).map((c) => {
-                const st = SEV_STYLE[sevCaixa(c)];
-                const destino = destinoCaixa(c);
-                return (
-                  <li key={c.id} className="flex items-center gap-3 py-2.5">
-                    <span
-                      className={`w-3 h-3 rounded-full shrink-0 ${st.dot}`}
-                      role="img"
-                      aria-label={st.label}
-                      title={st.label}
-                    />
-                    {c.imagem_url && (
-                      <CaixaThumb
-                        key={c.imagem_url}
-                        url={c.imagem_url}
-                        alt={`Foto da caixa ${c.produto_nome ?? c.id}`}
-                        className="w-10 h-10 object-cover rounded-md border border-gray-200"
-                      />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-[#424242] truncate">{c.produto_nome || "Produto não identificado"}</p>
-                      {(destino || c.motivo_divergencia) && (
-                        <p className="text-xs text-[#717182] truncate">
-                          {destino}
-                          {destino && c.motivo_divergencia && " — "}
-                          {c.motivo_divergencia && <span className={st.texto}>{c.motivo_divergencia}</span>}
-                        </p>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-sm tabular-nums text-[#424242]">{kg(c.peso_medido)} kg</p>
-                      <p className="text-xs text-[#717182]">{hora(c.criado_em)}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </div>
+      <HistoricoTurnos demo={demo} />
     </div>
   );
 }

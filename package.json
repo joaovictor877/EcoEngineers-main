@@ -1,7 +1,7 @@
 {
-  "name": "ecoengineers-backend",
+  "name": "smartia-backend",
   "version": "1.0.0",
-  "description": "EcoEngineers backend API (Node.js + Express + PostgreSQL)",
+  "description": "SmartIA backend API (Node.js + Express + PostgreSQL)",
   "main": "server.js",
   "scripts": {
     "build": "vite build",

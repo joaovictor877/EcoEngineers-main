@@ -99,7 +99,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
   if (carregando || !lote) {
     return (
       <Moldura onClose={onClose} titulo="Lote">
-        <div className="p-10 text-center text-[#717182]"><RefreshCw className="w-5 h-5 animate-spin inline" /></div>
+        <div className="p-10 text-center text-[#64748B]"><RefreshCw className="w-5 h-5 animate-spin inline" /></div>
       </Moldura>
     );
   }
@@ -114,9 +114,9 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
         {/* Cabeçalho */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-sm text-[#717182]">{lote.cliente_nome} · {lote.produto_sku} {lote.produto_nome}</p>
-            <p className="text-sm text-[#717182]">
-              {lote.safra ? <>Safra <strong className="text-[#424242]">{lote.safra}</strong> · </> : null}
+            <p className="text-sm text-[#64748B]">{lote.cliente_nome} · {lote.produto_sku} {lote.produto_nome}</p>
+            <p className="text-sm text-[#64748B]">
+              {lote.safra ? <>Safra <strong className="text-[#0F172A]">{lote.safra}</strong> · </> : null}
               Produção {dataCurta(lote.data_producao)} · Pedido {lote.pedido_referencia || "—"}
               {lote.local_entrega ? <> · Entrega: {lote.local_entrega}</> : null}
             </p>
@@ -134,7 +134,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
 
         {/* Caixa por caixa */}
         <section>
-          <h4 className="text-sm font-semibold text-[#424242] mb-2">Caixas ({m.caixas})</h4>
+          <h4 className="text-sm font-semibold text-[#0F172A] mb-2">Caixas ({m.caixas})</h4>
           <div className="flex flex-wrap gap-1.5">
             {caixas.map((c) => (
               <div
@@ -148,7 +148,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
           </div>
           <div className="flex flex-wrap gap-3 mt-2">
             {Object.entries(ESTADO_CAIXA).map(([k, v]) => (
-              <span key={k} className="flex items-center gap-1.5 text-xs text-[#717182]">
+              <span key={k} className="flex items-center gap-1.5 text-xs text-[#64748B]">
                 <span className={`w-3 h-3 rounded-sm ${v.cls}`} /> {v.label}
               </span>
             ))}
@@ -162,7 +162,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
               disabled={!!acao || !m.pronto_para_expedir}
               title={m.pronto_para_expedir ? "" : "Todas as caixas precisam estar aprovadas (ou descartadas) no posto"}
               onClick={() => executar("expedir", () => api.put(`/api/lotes/${lote.id}/expedir`), "Lote expedido!")}
-              className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+              className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
             >
               <Truck className="w-4 h-4" /> {acao === "expedir" ? "..." : "Expedir lote"}
             </button>
@@ -171,7 +171,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
             <button
               disabled={!!acao}
               onClick={() => executar("entregar", () => api.put(`/api/lotes/${lote.id}/entregar`), "Entrega confirmada!")}
-              className="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+              className="bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
             >
               <PackageCheck className="w-4 h-4" /> {acao === "entregar" ? "..." : "Confirmar entrega"}
             </button>
@@ -185,7 +185,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
                 imprimirEtiquetas(data);
               } catch { toast.error("Falha ao gerar as etiquetas"); } finally { setAcao(null); }
             }}
-            className="bg-white border border-gray-200 hover:bg-gray-50 text-[#424242] px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
+            className="bg-white border border-gray-200 hover:bg-gray-50 text-[#0F172A] px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 disabled:opacity-50"
           >
             <Printer className="w-4 h-4" /> Reimprimir etiquetas
           </button>
@@ -203,7 +203,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
           )}
         </div>
         {lote.status === "em_preparo" && !m.pronto_para_expedir && (
-          <p className="text-xs text-[#717182] -mt-4">
+          <p className="text-xs text-[#64748B] -mt-4">
             Para expedir: {m.pendentes > 0 && `${m.pendentes} caixa(s) ainda não passaram no posto. `}
             {m.retidas > 0 && `${m.retidas} caixa(s) retidas (corrija e revalide, ou descarte em Validação de Expedição).`}
           </p>
@@ -212,18 +212,18 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Ocorrências no cliente */}
           <section className="border border-gray-100 rounded-xl p-4">
-            <h4 className="text-sm font-semibold text-[#424242] mb-1 flex items-center gap-2">
+            <h4 className="text-sm font-semibold text-[#0F172A] mb-1 flex items-center gap-2">
               <MessageSquareWarning className="w-4 h-4 text-red-500" /> Problemas encontrados pelo cliente
             </h4>
-            <p className="text-xs text-[#717182] mb-3">Erros que escaparam do posto e chegaram ao cliente (taxa de escape {pct(m.taxa_escape)}).</p>
+            <p className="text-xs text-[#64748B] mb-3">Erros que escaparam do posto e chegaram ao cliente (taxa de escape {pct(m.taxa_escape)}).</p>
             {lote.ocorrencias.length > 0 && (
               <ul className="space-y-2 mb-3">
                 {lote.ocorrencias.map((o) => (
                   <li key={o.id} className="text-sm flex items-start justify-between gap-2 bg-red-50 rounded-lg px-3 py-2">
                     <span>
                       <strong>{o.quantidade} cx</strong> · {TIPOS_OCORRENCIA.find((t) => t.value === o.tipo)?.label || o.tipo}
-                      {o.descricao && <span className="block text-xs text-[#717182]">{o.descricao}</span>}
-                      <span className="block text-xs text-[#717182]">{dataCurta(o.criado_em)}</span>
+                      {o.descricao && <span className="block text-xs text-[#64748B]">{o.descricao}</span>}
+                      <span className="block text-xs text-[#64748B]">{dataCurta(o.criado_em)}</span>
                     </span>
                     <button
                       onClick={() => window.confirm("Remover esta ocorrência?") && executar("ocorrencia", () => api.delete(`/api/ocorrencias/${o.id}`), "Ocorrência removida")}
@@ -236,7 +236,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
               </ul>
             )}
             {lote.status === "em_preparo" ? (
-              <p className="text-xs text-[#717182]">Disponível depois que o lote for expedido.</p>
+              <p className="text-xs text-[#64748B]">Disponível depois que o lote for expedido.</p>
             ) : (
               <form
                 className="space-y-2"
@@ -247,12 +247,12 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
                 }}
               >
                 <div className="flex gap-2">
-                  <select value={ocorrencia.tipo} onChange={(e) => setOcorrencia((o) => ({ ...o, tipo: e.target.value }))} className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#F5F5F5] text-sm" aria-label="Tipo de problema">
+                  <select value={ocorrencia.tipo} onChange={(e) => setOcorrencia((o) => ({ ...o, tipo: e.target.value }))} className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-[#F2F5FA] text-sm" aria-label="Tipo de problema">
                     {TIPOS_OCORRENCIA.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                   </select>
-                  <input type="number" min={1} max={m.caixas} value={ocorrencia.quantidade} onChange={(e) => setOcorrencia((o) => ({ ...o, quantidade: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#F5F5F5] text-sm" aria-label="Caixas afetadas" />
+                  <input type="number" min={1} max={m.caixas} value={ocorrencia.quantidade} onChange={(e) => setOcorrencia((o) => ({ ...o, quantidade: e.target.value }))} className="w-20 px-3 py-2 rounded-lg bg-[#F2F5FA] text-sm" aria-label="Caixas afetadas" />
                 </div>
-                <input value={ocorrencia.descricao} onChange={(e) => setOcorrencia((o) => ({ ...o, descricao: e.target.value }))} placeholder="O que o cliente relatou (opcional)" className="w-full px-3 py-2 rounded-lg bg-[#F5F5F5] text-sm" />
+                <input value={ocorrencia.descricao} onChange={(e) => setOcorrencia((o) => ({ ...o, descricao: e.target.value }))} placeholder="O que o cliente relatou (opcional)" className="w-full px-3 py-2 rounded-lg bg-[#F2F5FA] text-sm" />
                 <button disabled={!!acao} className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50">
                   Registrar problema
                 </button>
@@ -262,14 +262,14 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
 
           {/* Satisfação */}
           <section className="border border-gray-100 rounded-xl p-4">
-            <h4 className="text-sm font-semibold text-[#424242] mb-1 flex items-center gap-2">
+            <h4 className="text-sm font-semibold text-[#0F172A] mb-1 flex items-center gap-2">
               <Star className="w-4 h-4 text-amber-400" /> Satisfação do cliente
             </h4>
-            <p className="text-xs text-[#717182] mb-3">
+            <p className="text-xs text-[#64748B] mb-3">
               {lote.avaliado_em ? `Avaliado em ${dataCurta(lote.avaliado_em)}.` : "Registre o retorno do cliente sobre este lote."}
             </p>
             {lote.status === "em_preparo" ? (
-              <p className="text-xs text-[#717182]">Disponível depois que o lote for expedido.</p>
+              <p className="text-xs text-[#64748B]">Disponível depois que o lote for expedido.</p>
             ) : (
               <form
                 className="space-y-2"
@@ -280,8 +280,8 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
                 }}
               >
                 <Estrelas nota={avaliacao.nota} onChange={(n) => setAvaliacao((a) => ({ ...a, nota: n }))} tamanho="w-7 h-7" />
-                <textarea value={avaliacao.comentario} onChange={(e) => setAvaliacao((a) => ({ ...a, comentario: e.target.value }))} rows={2} placeholder="Comentário do cliente (opcional)" className="w-full px-3 py-2 rounded-lg bg-[#F5F5F5] text-sm" />
-                <button disabled={!!acao} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50">
+                <textarea value={avaliacao.comentario} onChange={(e) => setAvaliacao((a) => ({ ...a, comentario: e.target.value }))} rows={2} placeholder="Comentário do cliente (opcional)" className="w-full px-3 py-2 rounded-lg bg-[#F2F5FA] text-sm" />
+                <button disabled={!!acao} className="w-full bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50">
                   {lote.avaliado_em ? "Atualizar avaliação" : "Salvar avaliação"}
                 </button>
               </form>
@@ -291,7 +291,7 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
 
         {/* Linha do tempo */}
         <section>
-          <h4 className="text-sm font-semibold text-[#424242] mb-3">Como foi o processo</h4>
+          <h4 className="text-sm font-semibold text-[#0F172A] mb-3">Como foi o processo</h4>
           <ol className="relative border-l border-gray-200 ml-3 space-y-3">
             {[...lote.eventos].reverse().map((ev, i) => {
               const { Icon, cls } = NIVEL_ICONE[ev.nivel];
@@ -300,8 +300,8 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
                   <span className={`absolute -left-3 w-6 h-6 rounded-full flex items-center justify-center ${cls}`}>
                     <Icon className="w-3.5 h-3.5" />
                   </span>
-                  <p className="text-sm text-[#424242]">{ev.texto}</p>
-                  <p className="text-xs text-[#717182]">{new Date(ev.quando).toLocaleString("pt-BR")} · {tempoRelativo(ev.quando)}</p>
+                  <p className="text-sm text-[#0F172A]">{ev.texto}</p>
+                  <p className="text-xs text-[#64748B]">{new Date(ev.quando).toLocaleString("pt-BR")} · {tempoRelativo(ev.quando)}</p>
                 </li>
               );
             })}
@@ -314,10 +314,10 @@ export function LoteDetail({ loteId, onClose, onChanged }: { loteId: number; onC
 
 function Mini({ titulo, valor, detalhe, ruim }: { titulo: string; valor: string; detalhe: string; ruim?: boolean }) {
   return (
-    <div className={`rounded-xl p-3 ${ruim ? "bg-red-50" : "bg-[#F5F5F5]"}`}>
-      <p className="text-xs text-[#717182]">{titulo}</p>
-      <p className={`text-xl font-bold ${ruim ? "text-red-600" : "text-[#424242]"}`}>{valor}</p>
-      <p className="text-xs text-[#717182]">{detalhe}</p>
+    <div className={`rounded-xl p-3 ${ruim ? "bg-red-50" : "bg-[#F2F5FA]"}`}>
+      <p className="text-xs text-[#64748B]">{titulo}</p>
+      <p className={`text-xl font-bold ${ruim ? "text-red-600" : "text-[#0F172A]"}`}>{valor}</p>
+      <p className="text-xs text-[#64748B]">{detalhe}</p>
     </div>
   );
 }
@@ -338,7 +338,7 @@ function Moldura({ titulo, onClose, children }: { titulo: string; onClose: () =>
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between z-10">
-          <h3 className="text-lg font-bold text-[#424242]">{titulo}</h3>
+          <h3 className="text-lg font-bold text-[#0F172A]">{titulo}</h3>
           <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Fechar"><X className="w-5 h-5" /></button>
         </div>
         {children}

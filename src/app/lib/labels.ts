@@ -36,7 +36,7 @@ export function imprimirEtiquetas(items: EtiquetaImpressao[]) {
     const caixa = it.volume && it.volumes_total ? `Caixa ${it.volume} de ${it.volumes_total}` : "";
     return `
       <div class="label">
-        <div class="label-header">EcoEngineers — Etiqueta de Expedição</div>
+        <div class="label-header">SmartIA — Etiqueta de Expedição</div>
         ${it.cliente_nome ? `
         <div class="destino">
           <div class="destino-rotulo">Destino</div>
@@ -56,13 +56,13 @@ export function imprimirEtiquetas(items: EtiquetaImpressao[]) {
   }).join("");
 
   win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>Etiquetas EcoEngineers</title>
+<title>Etiquetas SmartIA</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; color: #333; margin: 16px; }
   .grid { display: flex; flex-wrap: wrap; gap: 12px; }
   .label { width: 320px; border: 1px dashed #999; border-radius: 8px; padding: 14px; text-align: center; page-break-inside: avoid; }
-  .label-header { font-size: 10px; color: #2E7D32; font-weight: bold; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+  .label-header { font-size: 10px; color: #2F6BFF; font-weight: bold; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
   .destino { background: #111; color: #fff; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
   .destino-rotulo { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; opacity: .75; }
   .destino-nome { font-size: 22px; font-weight: bold; letter-spacing: .02em; text-transform: uppercase; }

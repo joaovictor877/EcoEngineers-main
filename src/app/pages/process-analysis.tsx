@@ -1,194 +1,90 @@
-import { useEffect, useState } from "react";
-import {
-  TrendingDown, ShieldCheck, PiggyBank, AlertOctagon, Target, Brain, ScanLine,
-} from "lucide-react";
-import {
-  BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-} from "recharts";
-import { StatCard } from "../components/stat-card";
-import api from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { CheckCircle2, Brain, AlertTriangle, ShieldAlert, ArrowRight } from "lucide-react";
+import { Card, Kpi } from "../components/smartia/ui";
+import { StackedBars, Donut, LineArea, HBars, CORES } from "../components/smartia/charts";
+import { useDemo } from "../lib/demo";
+import { DEMO } from "../lib/demoData";
+import { usePainel } from "../lib/painel";
+import { n0, n1 } from "../lib/fmt";
+import { useFinanceiro, montarFinanceiro, brl } from "../lib/financeiro";
 
-interface ProcessoStats {
-  valor_total_em_risco: number;
-  prejuizo_real: number;
-  economia_gerada: number;
-  custo_reaproveitamento: number;
-  perda_simulada_sem_processo: number;
-  taxa_desperdicio_real: number;
-  taxa_economia_gerada: number;
-  taxa_prejuizo_evitado: number;
-  taxa_perda_simulada_sem_processo: number;
-  precisao_sistema: {
-    taxa_aprovacao_expedicao: number;
-    total_validacoes: number;
-    confianca_media_ia_referencia: number;
-  };
-  projecao: {
-    historico_mensal: { mes: string; economia: number; prejuizo: number }[];
-    proximos_meses: { mes_relativo: number; economia_projetada: number; prejuizo_projetado: number }[];
-  };
-}
+const COR_MOTIVO: Record<string, string> = {
+  peso: CORES.laranja, camera: CORES.violeta, nao_reconhecido: CORES.azul, qr: CORES.ciano, outros: CORES.cinza,
+};
 
-function addMonths(yyyyMm: string, n: number) {
-  const [y, m] = yyyyMm.split("-").map(Number);
-  const d = new Date(y, (m - 1) + n, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-const fmtR$ = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const SERIES_MES = [
+  { chave: "aprovadas", nome: "Aprovadas", cor: CORES.azul },
+  { chave: "reprovadas", nome: "Reprovadas", cor: CORES.vermelho },
+];
 
 export function ProcessAnalysis() {
-  const [stats, setStats] = useState<ProcessoStats | null>(null);
+  const { demo } = useDemo();
+  const { dados, erro } = usePainel(!demo);
+  const navigate = useNavigate();
+  const finReal = useFinanceiro(!demo);
+  const fin = demo ? montarFinanceiro(DEMO.financeiro.meses, { valor_em_risco: DEMO.financeiro.valor_em_risco }) : finReal.dados;
+  const a = DEMO.analise;
 
-  useEffect(() => {
-    api.get<ProcessoStats>("/api/analise/processo")
-      .then((r) => setStats(r.data))
-      .catch(() => {/* silently keep null */});
-  }, []);
+  const k = demo
+    ? { taxa: a.aprovacao_pct, aprovadas: a.aprovadas, total: a.total, conf: a.confianca_media, div: a.divergencias, esc: a.escapes as number | null }
+    : dados ? {
+      taxa: dados.periodo.taxa_aprovacao, aprovadas: dados.periodo.aprovadas, total: dados.periodo.total,
+      conf: dados.periodo.confianca_media, div: dados.periodo.reprovadas, esc: dados.periodo.escapes,
+    } : null;
 
-  const comparativo = stats ? [
-    { label: "Com o processo", valor: stats.prejuizo_real, projetado: false },
-    { label: "Sem o processo (simulado)", valor: stats.perda_simulada_sem_processo, projetado: true },
-  ] : [];
-
-  const historico = stats?.projecao.historico_mensal ?? [];
-  const ultimoMes = historico.length ? historico[historico.length - 1].mes : null;
-  const projecaoChart = [
-    ...historico.map((m) => ({ mes: m.mes, economia: m.economia, prejuizo: m.prejuizo, projetado: false })),
-    ...(stats?.projecao.proximos_meses ?? []).map((p) => ({
-      mes: ultimoMes ? addMonths(ultimoMes, p.mes_relativo) : `M+${p.mes_relativo}`,
-      economia: p.economia_projetada,
-      prejuizo: p.prejuizo_projetado,
-      projetado: true,
-    })),
-  ];
+  const mensal = demo ? a.mensal : dados?.mensal ?? [];
+  const motivos = (demo ? a.motivos : dados?.motivos ?? []).map((m) => ({ rotulo: m.rotulo, valor: m.valor, cor: COR_MOTIVO[m.chave] || CORES.cinza }));
+  const detectores = demo ? a.detectores : dados?.detectores ?? [];
+  const confianca = mensal.map((m) => ({ rotulo: m.rotulo, valor: m.confianca }));
+  const totalMotivos = motivos.reduce((s, m) => s + m.valor, 0);
 
   return (
-    <div className="p-4 lg:p-8">
-      <div className="mb-6 lg:mb-8">
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-2">Análise do Processo</h1>
-        <p className="text-sm lg:text-base text-[#717182]">
-          Taxas de desperdício, economia e simulações — o cadastro de materiais agora fica em Cadastros
-        </p>
+    <div className="sx-stack">
+      {erro && !demo && <p className="sx-note" role="alert" style={{ color: "#B42318", marginTop: 0 }}>{erro}</p>}
+
+      <div className="sx-grid sx-g4">
+        <Kpi icon={CheckCircle2} tone="green" label="Taxa de aprovação" value={n1(k?.taxa)} unit="%"
+          sub={k ? `${n0(k.aprovadas)} de ${n0(k.total)} caixas` : undefined} />
+        <Kpi icon={Brain} tone="violet" label="Confiança média da IA" value={n1(k?.conf)} unit="%" sub="Na identificação do item pela câmera" />
+        <Kpi icon={AlertTriangle} tone="orange" label="Divergências barradas" value={n0(k?.div)} sub="Caixas retidas antes de sair" />
+        <Kpi icon={ShieldAlert} tone="red" label="Escapes para o cliente" value={n0(k?.esc)} sub="Problemas encontrados pelo cliente" />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-6 lg:mb-8">
-        <StatCard
-          title="Taxa de Desperdício Real"
-          value={`${stats?.taxa_desperdicio_real ?? 0}%`}
-          icon={TrendingDown}
-          trend="Do valor total em risco, o que virou perda"
-          trendUp={false}
-          iconColor="bg-red-100 text-red-700"
-        />
-        <StatCard
-          title="Taxa de Economia Gerada"
-          value={`${stats?.taxa_economia_gerada ?? 0}%`}
-          icon={PiggyBank}
-          trend="Do valor total em risco, o que foi recuperado"
-          trendUp={true}
-          iconColor="bg-green-100 text-green-700"
-        />
-        <StatCard
-          title="Taxa de Prejuízo Evitado"
-          value={`${stats?.taxa_prejuizo_evitado ?? 0}%`}
-          icon={ShieldCheck}
-          trend="De tudo que poderia ter sido perdido"
-          trendUp={true}
-          iconColor="bg-[#66BB6A]/10 text-[#66BB6A]"
-        />
-        <StatCard
-          title="Desperdício Simulado sem o Processo"
-          value={`${stats?.taxa_perda_simulada_sem_processo ?? 0}%`}
-          icon={AlertOctagon}
-          trend="Cenário contrafactual: sem reaproveitamento"
-          trendUp={false}
-          iconColor="bg-orange-100 text-orange-700"
-        />
+      <div className="sx-grid sx-g-2-1">
+        <Card title="Conferências por mês" subtitle="Aprovadas e reprovadas nos últimos 5 meses">
+          <StackedBars data={mensal} series={SERIES_MES} height={260} />
+        </Card>
+        <Card title="Motivos de reprovação" subtitle="Por que as caixas foram retidas">
+          <Donut data={motivos} centro={n0(totalMotivos)} centroRotulo="reprovações" />
+        </Card>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 mb-6 lg:mb-8">
-        <StatCard title="Valor Total em Risco" value={fmtR$(stats?.valor_total_em_risco ?? 0)} icon={Target} trend="Peso × valor de mercado de tudo registrado" trendUp={true} />
-        <StatCard title="Prejuízo Real Acumulado" value={fmtR$(stats?.prejuizo_real ?? 0)} icon={TrendingDown} trend="Perdas efetivas com descarte" trendUp={false} iconColor="bg-red-100 text-red-700" />
-        <StatCard title="Economia Gerada Acumulada" value={fmtR$(stats?.economia_gerada ?? 0)} icon={PiggyBank} trend="Economia líquida do reaproveitamento" trendUp={true} iconColor="bg-green-100 text-green-700" />
+      <div className="sx-grid sx-g2">
+        <Card title="Confiança da IA por mês" subtitle="Média da confiança na identificação do item">
+          <LineArea data={confianca} height={230} cor={CORES.violeta} sufixo="%" casas={1} vazio="Sem leituras da IA no período." />
+        </Card>
+        <Card title="Quem detectou a divergência" subtitle="Qual conferência barrou cada caixa reprovada">
+          <HBars data={detectores.map((d, i) => ({ ...d, cor: [CORES.laranja, CORES.violeta, CORES.ciano][i] }))} vazio="Nenhuma reprovação no período." />
+          <p className="sx-note">Cada reprovação conta uma vez, pelo primeiro motivo registrado.</p>
+        </Card>
       </div>
 
-      {/* Comparativo com/sem processo */}
-      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 mb-6 lg:mb-8">
-        <h3 className="text-lg font-semibold text-[#424242] mb-1">Com o Processo vs. Simulado sem o Processo</h3>
-        <p className="text-xs text-[#717182] mb-6">Se todo material hoje reaproveitado/reciclado/vendido tivesse sido descartado</p>
-        <ResponsiveContainer width="100%" height={260}>
-          <BarChart data={comparativo}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-            <XAxis dataKey="label" stroke="#717182" tick={{ fontSize: 12 }} />
-            <YAxis stroke="#717182" tick={{ fontSize: 11 }} />
-            <Tooltip formatter={(v: number) => fmtR$(v)} />
-            <Bar dataKey="valor" radius={[8, 8, 0, 0]} name="Prejuízo (R$)">
-              {comparativo.map((d, i) => (
-                <Cell key={i} fill={d.projetado ? "#EF9A9A" : "#D32F2F"} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Precisão do sistema */}
-      <div className="mb-6 lg:mb-8">
-        <div className="flex items-center gap-2 mb-4">
-          <ScanLine className="w-6 h-6 text-[#2E7D32]" />
-          <h2 className="text-xl font-bold text-[#424242]">Precisão do Sistema</h2>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
-          <StatCard
-            title="Aprovação na Expedição"
-            value={`${stats?.precisao_sistema.taxa_aprovacao_expedicao ?? 0}%`}
-            icon={ScanLine}
-            trend={`${stats?.precisao_sistema.total_validacoes ?? 0} validações no total`}
-            trendUp={true}
-          />
-          <StatCard
-            title="Confiança Média da IA de Referência"
-            value={`${stats?.precisao_sistema.confianca_media_ia_referencia ?? 0}%`}
-            icon={Brain}
-            trend="Leitura não-vinculante da validação de expedição"
-            trendUp={true}
-            iconColor="bg-purple-100 text-purple-700"
-          />
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 flex items-center">
-            <p className="text-xs text-amber-800 leading-relaxed">
-              A confiança da IA é só uma referência da validação de expedição —
-              não é usada para classificar material no registro de resíduos,
-              que é feito manualmente pela equipe.
-            </p>
+      <div className="sx-grid sx-g-2-1">
+        <Card title="Desperdício e economia" subtitle="Material que sobra da produção, registrado pela equipe"
+          action={<button type="button" className="sx-link" onClick={() => navigate("/financeiro")}>Ganhos e perdas <ArrowRight size={14} aria-hidden="true" /></button>}>
+          <div className="sx-stats">
+            <div style={{ ["--c" as string]: "#F04438" }}><small>Desperdício real</small><b>{n1(fin?.taxa_desperdicio)}%</b><span>Do valor em risco, o que virou perda</span></div>
+            <div style={{ ["--c" as string]: "#12B76A" }}><small>Economia gerada</small><b>{n1(fin?.taxa_economia)}%</b><span>Do valor em risco, o que foi recuperado</span></div>
+            <div style={{ ["--c" as string]: "#7C5CFF" }}><small>Prejuízo evitado</small><b>{n1(fin?.taxa_prejuizo_evitado)}%</b><span>Do que poderia ter sido perdido</span></div>
+            <div style={{ ["--c" as string]: "#F79009" }}><small>Desperdício sem o processo</small><b>{n1(fin?.taxa_sem_processo)}%</b><span>Simulação: tudo descartado</span></div>
           </div>
-        </div>
-      </div>
-
-      {/* Projeção */}
-      <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-        <h3 className="text-lg font-semibold text-[#424242] mb-1">Histórico e Projeção (economia vs. prejuízo)</h3>
-        <p className="text-xs text-[#717182] mb-6">
-          Últimos {historico.length} meses registrados + estimativa simples para os próximos 3 meses (barras mais claras) — não é um modelo estatístico, é uma média móvel.
-        </p>
-        {projecaoChart.length === 0 ? (
-          <div className="h-64 flex items-center justify-center text-[#717182] text-sm">Sem dados suficientes ainda.</div>
-        ) : (
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={projecaoChart}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="mes" stroke="#717182" tick={{ fontSize: 11 }} />
-              <YAxis stroke="#717182" tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(v: number) => fmtR$(v)} />
-              <Legend />
-              <Bar dataKey="economia" name="Economia (R$)" radius={[6, 6, 0, 0]}>
-                {projecaoChart.map((d, i) => <Cell key={i} fill="#2E7D32" fillOpacity={d.projetado ? 0.4 : 1} />)}
-              </Bar>
-              <Bar dataKey="prejuizo" name="Prejuízo (R$)" radius={[6, 6, 0, 0]}>
-                {projecaoChart.map((d, i) => <Cell key={i} fill="#D32F2F" fillOpacity={d.projetado ? 0.4 : 1} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        )}
+        </Card>
+        <Card title="Com o processo × sem o processo" subtitle="Perda em R$">
+          <HBars formato={(v) => brl(v)} data={[
+            { rotulo: "Com o processo (real)", valor: fin?.prejuizo ?? 0, cor: CORES.vermelho },
+            { rotulo: "Sem o processo (simulado)", valor: fin?.perda_sem_processo ?? 0, cor: "#FDA29B" },
+          ]} />
+        </Card>
       </div>
     </div>
   );

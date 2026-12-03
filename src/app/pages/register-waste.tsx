@@ -186,31 +186,21 @@ export function RegisterWaste() {
   })();
 
   const inputClass = (highlighted = false) =>
-    `w-full px-4 py-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/20 transition-all ${
+    `w-full px-4 py-3 rounded-lg border focus:outline-none focus:ring-2 focus:ring-[#2F6BFF]/20 transition-all ${
       highlighted
-        ? "border-[#2E7D32] bg-green-50"
-        : "bg-[#F5F5F5] border-transparent focus:border-[#2E7D32]"
+        ? "border-[#2F6BFF] bg-green-50"
+        : "bg-[#F2F5FA] border-transparent focus:border-[#2F6BFF]"
     }`;
 
   return (
-    <div className="p-4 lg:p-8">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold text-[#424242] mb-1">
-          Registro de Material
-        </h1>
-        <p className="text-[#717182]">
-          Classificação manual pela equipe · foto só como evidência
-        </p>
-      </div>
-
+    <div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* ── LEFT: Foto de evidência ── */}
         <div className="space-y-4">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-              <h3 className="font-semibold text-[#424242] flex items-center gap-2 text-sm">
-                <Camera className="w-4 h-4 text-[#2E7D32]" /> Foto do Material
+              <h3 className="font-semibold text-[#0F172A] flex items-center gap-2 text-sm">
+                <Camera className="w-4 h-4 text-[#2F6BFF]" /> Foto do Material
               </h3>
               {cameraAtual && cameraAoVivo && !fotoPreview && (
                 <span className="flex items-center gap-1 text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
@@ -247,18 +237,18 @@ export function RegisterWaste() {
             </div>
             <div className="p-4 space-y-2">
               {cameras.length > 1 && (
-                <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="w-full text-sm px-3 py-2 rounded-lg bg-[#F5F5F5] border border-transparent focus:border-[#2E7D32] focus:outline-none">
+                <select value={cameraId} onChange={(e) => setCameraId(e.target.value)} className="w-full text-sm px-3 py-2 rounded-lg bg-[#F2F5FA] border border-transparent focus:border-[#2F6BFF] focus:outline-none">
                   {cameras.map((c) => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
                 </select>
               )}
               {cameraAtual && cameras.length === 1 && (
-                <p className="text-xs text-[#717182]">{cameraAtual.nome} · {cameraAtual.modo_conexao === "push" ? "ponte local" : "acesso direto"}</p>
+                <p className="text-xs text-[#64748B]">{cameraAtual.nome} · {cameraAtual.modo_conexao === "push" ? "ponte local" : "acesso direto"}</p>
               )}
-              <button type="button" onClick={capturarFoto} disabled={isCapturing || !cameraAtual} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1 disabled:opacity-50">
+              <button type="button" onClick={capturarFoto} disabled={isCapturing || !cameraAtual} className="w-full bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-1 disabled:opacity-50">
                 {isCapturing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
                 Capturar foto da câmera
               </button>
-              <label className="w-full cursor-pointer bg-[#F5F5F5] hover:bg-[#E8F5E9] text-[#424242] py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 text-sm border border-dashed border-gray-300 hover:border-[#2E7D32]">
+              <label className="w-full cursor-pointer bg-[#F2F5FA] hover:bg-[#EAF1FF] text-[#0F172A] py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 text-sm border border-dashed border-gray-300 hover:border-[#2F6BFF]">
                 <Upload className="w-4 h-4" /> Enviar Imagem
                 <input type="file" accept="image/*" className="hidden" onChange={handleUploadImagem} />
               </label>
@@ -281,7 +271,7 @@ export function RegisterWaste() {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-2">Tipo de Material</label>
+                  <label className="block text-sm font-medium text-[#0F172A] mb-2">Tipo de Material</label>
                   <select
                     value={formData.material_id}
                     onChange={(e) => {
@@ -303,13 +293,13 @@ export function RegisterWaste() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-2">Categoria</label>
+                  <label className="block text-sm font-medium text-[#0F172A] mb-2">Categoria</label>
                   <input type="text" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className={inputClass()} placeholder="Ex: Metal Não Ferroso" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-2">
+                <label className="block text-sm font-medium text-[#0F172A] mb-2">
                   Peso (kg)
                   {pesoLive && <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded font-normal">Auto — Sensor HX711</span>}
                 </label>
@@ -318,7 +308,7 @@ export function RegisterWaste() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-2">Setor de Origem</label>
+                  <label className="block text-sm font-medium text-[#0F172A] mb-2">Setor de Origem</label>
                   <select value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} className={inputClass()} required>
                     <option value="">Selecione o setor</option>
                     <option value="producao">Produção</option>
@@ -330,7 +320,7 @@ export function RegisterWaste() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#424242] mb-2">Destino</label>
+                  <label className="block text-sm font-medium text-[#0F172A] mb-2">Destino</label>
                   <select value={formData.destination} onChange={(e) => setFormData({ ...formData, destination: e.target.value })} className={inputClass()} required>
                     <option value="">Selecione o destino</option>
                     <option value="reaproveitamento">Reaproveitamento Interno</option>
@@ -363,16 +353,16 @@ export function RegisterWaste() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-2">Data</label>
+                <label className="block text-sm font-medium text-[#0F172A] mb-2">Data</label>
                 <input type="date" value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} className={inputClass()} required />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#424242] mb-2">Observação</label>
+                <label className="block text-sm font-medium text-[#0F172A] mb-2">Observação</label>
                 <textarea value={formData.observation} onChange={(e) => setFormData({ ...formData, observation: e.target.value })} className={`${inputClass()} resize-none`} rows={3} placeholder="Observações adicionais sobre o material..." />
               </div>
 
-              <button type="submit" disabled={isSubmitting} className="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 text-base disabled:opacity-60 disabled:cursor-not-allowed">
+              <button type="submit" disabled={isSubmitting} className="w-full bg-[#2F6BFF] hover:bg-[#1E4FD8] text-white py-3.5 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 text-base disabled:opacity-60 disabled:cursor-not-allowed">
                 {isSubmitting ? (
                   <><RefreshCw className="w-5 h-5 animate-spin" /> Registrando...</>
                 ) : (

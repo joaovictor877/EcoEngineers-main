@@ -1,5 +1,5 @@
 -- ================================================================
--- EcoEngineers — Migration 007: Registro manual + alertas de validação
+-- SmartIA — Migration 007: Registro manual + alertas de validação
 -- 1) registros_residuos.foto_url — evidência fotográfica manual do resíduo
 --    (o registro deixou de depender da classificação automática por IA).
 -- 2) validacoes.resolvido* — permite ao gestor/operador marcar uma

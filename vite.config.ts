@@ -13,8 +13,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'EcoEngineers',
-        short_name: 'EcoEngineers',
+        name: 'SmartIA',
+        short_name: 'SmartIA',
         description: 'Posto de validação de expedição — câmera, balança e QR Code',
         theme_color: '#2E7D32',
         background_color: '#F5F5F5',
